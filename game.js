@@ -1,0 +1,512 @@
+(function () {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+
+  const GROUND_Y = H - 70;
+  const MOVE_ZONE_TOP = H - 220; // monkey can roam within this band above the ground
+  const MONKEY_SPEED = 260; // px/sec
+  const ARROW_SPEED = 620;
+  const SHOOT_COOLDOWN = 0.32;
+  const BALLOON_COLORS = ['#e84855', '#ff9f1c', '#ffd23f', '#2ec4b6', '#4361ee', '#c9184a', '#8ac926'];
+  const HIGH_SCORE_KEY = 'monkeyBalloonHighScore';
+
+  let state = 'start'; // start | playing | gameover
+  let lastTime = 0;
+  let score = 0;
+  let lives = 3;
+  let highScore = Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
+  let elapsed = 0;
+  let spawnTimer = 0;
+  let spawnInterval = 1.4;
+  let shootTimer = 0;
+  let screenFlash = 0;
+
+  const keys = { left: false, right: false, up: false, down: false };
+
+  const monkey = {
+    x: W / 2,
+    y: GROUND_Y,
+    w: 54,
+    h: 60,
+    facing: 1,
+    walkCycle: 0,
+  };
+
+  let arrows = [];
+  let balloons = [];
+  let particles = [];
+
+  function resetGame() {
+    score = 0;
+    lives = 3;
+    elapsed = 0;
+    spawnTimer = 0;
+    spawnInterval = 1.4;
+    shootTimer = 0;
+    monkey.x = W / 2;
+    monkey.y = GROUND_Y;
+    arrows = [];
+    balloons = [];
+    particles = [];
+    screenFlash = 0;
+  }
+
+  // ---------- Input ----------
+  window.addEventListener('keydown', (e) => {
+    switch (e.code) {
+      case 'ArrowLeft': keys.left = true; e.preventDefault(); break;
+      case 'ArrowRight': keys.right = true; e.preventDefault(); break;
+      case 'ArrowUp': keys.up = true; e.preventDefault(); break;
+      case 'ArrowDown': keys.down = true; e.preventDefault(); break;
+      case 'Space':
+        e.preventDefault();
+        if (state === 'start') {
+          state = 'playing';
+          resetGame();
+        } else if (state === 'gameover') {
+          state = 'playing';
+          resetGame();
+        } else if (state === 'playing') {
+          shoot();
+        }
+        break;
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    switch (e.code) {
+      case 'ArrowLeft': keys.left = false; break;
+      case 'ArrowRight': keys.right = false; break;
+      case 'ArrowUp': keys.up = false; break;
+      case 'ArrowDown': keys.down = false; break;
+    }
+  });
+
+  function shoot() {
+    if (shootTimer > 0) return;
+    shootTimer = SHOOT_COOLDOWN;
+    arrows.push({
+      x: monkey.x + monkey.facing * 18,
+      y: monkey.y - 46,
+      vx: 0,
+      vy: -ARROW_SPEED,
+    });
+  }
+
+  // ---------- Spawning ----------
+  function spawnBalloon() {
+    const radius = 18 + Math.random() * 16;
+    balloons.push({
+      x: radius + Math.random() * (W - radius * 2),
+      y: H + radius + 10,
+      vy: -(50 + Math.random() * 50 + elapsed * 1.2),
+      radius,
+      color: BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)],
+      swayFreq: 0.6 + Math.random() * 1.2,
+      swayAmp: 15 + Math.random() * 25,
+      swayPhase: Math.random() * Math.PI * 2,
+      baseX: 0,
+    });
+    balloons[balloons.length - 1].baseX = balloons[balloons.length - 1].x;
+  }
+
+  function spawnPop(x, y, color) {
+    for (let i = 0; i < 14; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 60 + Math.random() * 160;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.5 + Math.random() * 0.3,
+        maxLife: 0.5 + Math.random() * 0.3,
+        color,
+        size: 2 + Math.random() * 3,
+      });
+    }
+  }
+
+  // ---------- Update ----------
+  function update(dt) {
+    elapsed += dt;
+    if (shootTimer > 0) shootTimer -= dt;
+    if (screenFlash > 0) screenFlash -= dt * 2;
+
+    // Monkey movement
+    let dx = 0, dy = 0;
+    if (keys.left) { dx -= 1; monkey.facing = -1; }
+    if (keys.right) { dx += 1; monkey.facing = 1; }
+    if (keys.up) dy -= 1;
+    if (keys.down) dy += 1;
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      monkey.x += (dx / len) * MONKEY_SPEED * dt;
+      monkey.y += (dy / len) * MONKEY_SPEED * dt;
+      monkey.walkCycle += dt * 10;
+    }
+    monkey.x = clamp(monkey.x, monkey.w / 2, W - monkey.w / 2);
+    monkey.y = clamp(monkey.y, MOVE_ZONE_TOP, GROUND_Y);
+
+    // Spawning
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnBalloon();
+      spawnTimer = spawnInterval;
+      spawnInterval = Math.max(0.5, 1.4 - elapsed * 0.01);
+    }
+
+    // Arrows
+    for (let i = arrows.length - 1; i >= 0; i--) {
+      const a = arrows[i];
+      a.y += a.vy * dt;
+      if (a.y < -20) arrows.splice(i, 1);
+    }
+
+    // Balloons
+    for (let i = balloons.length - 1; i >= 0; i--) {
+      const b = balloons[i];
+      b.y += b.vy * dt;
+      b.x = b.baseX + Math.sin(elapsed * b.swayFreq + b.swayPhase) * b.swayAmp;
+      b.x = clamp(b.x, b.radius, W - b.radius);
+      if (b.y < -b.radius - 20) {
+        balloons.splice(i, 1);
+        loseLife();
+      }
+    }
+
+    // Collisions: arrows vs balloons
+    for (let i = arrows.length - 1; i >= 0; i--) {
+      const a = arrows[i];
+      for (let j = balloons.length - 1; j >= 0; j--) {
+        const b = balloons[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < b.radius + 6) {
+          spawnPop(b.x, b.y, b.color);
+          score += Math.max(5, Math.round(40 - b.radius));
+          balloons.splice(j, 1);
+          arrows.splice(i, 1);
+          break;
+        }
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 220 * dt;
+    }
+  }
+
+  function loseLife() {
+    lives -= 1;
+    screenFlash = 1;
+    if (lives <= 0) {
+      state = 'gameover';
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+      }
+    }
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  // ---------- Drawing ----------
+  function drawBackground() {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#4aa8d8');
+    grad.addColorStop(1, '#bfe9f5');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // clouds
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    drawCloud(120, 90, 1);
+    drawCloud(650, 60, 1.3);
+    drawCloud(400, 140, 0.8);
+
+    // ground
+    const groundGrad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+    groundGrad.addColorStop(0, '#6ab04c');
+    groundGrad.addColorStop(1, '#4c8a35');
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(0, GROUND_Y + 20, W, H - GROUND_Y - 20);
+    ctx.fillStyle = '#588f3a';
+    ctx.fillRect(0, GROUND_Y + 20, W, 8);
+  }
+
+  function drawCloud(cx, cy, scale) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 30 * scale, 18 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 28 * scale, cy + 6 * scale, 24 * scale, 15 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx - 28 * scale, cy + 8 * scale, 20 * scale, 13 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawMonkey() {
+    const { x, y, facing } = monkey;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing, 1);
+
+    const bob = Math.sin(monkey.walkCycle) * 2;
+
+    // tail
+    ctx.strokeStyle = '#7a4a2b';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-14, -20 + bob);
+    ctx.quadraticCurveTo(-34, -10 + bob, -24, 6 + bob);
+    ctx.stroke();
+
+    // body
+    ctx.fillStyle = '#a5673f';
+    roundRect(-16, -46 + bob, 32, 40, 14);
+    ctx.fill();
+
+    // belly
+    ctx.fillStyle = '#e8c9a0';
+    roundRect(-10, -34 + bob, 20, 26, 10);
+    ctx.fill();
+
+    // head
+    ctx.fillStyle = '#a5673f';
+    ctx.beginPath();
+    ctx.arc(0, -56 + bob, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ears
+    ctx.beginPath();
+    ctx.arc(-13, -62 + bob, 6, 0, Math.PI * 2);
+    ctx.arc(13, -62 + bob, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // face
+    ctx.fillStyle = '#e8c9a0';
+    ctx.beginPath();
+    ctx.ellipse(3, -53 + bob, 9, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // eye
+    ctx.fillStyle = '#2b1c12';
+    ctx.beginPath();
+    ctx.arc(6, -56 + bob, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // legs
+    ctx.fillStyle = '#7a4a2b';
+    roundRect(-14, -8 + bob, 10, 16, 4);
+    ctx.fill();
+    roundRect(4, -8 + bob, 10, 16, 4);
+    ctx.fill();
+
+    // arm holding bow (front arm)
+    ctx.strokeStyle = '#a5673f';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(14, -36 + bob);
+    ctx.lineTo(26, -30 + bob);
+    ctx.stroke();
+
+    // bow
+    ctx.strokeStyle = '#5c3a21';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(30, -32 + bob, 18, -Math.PI * 0.6, Math.PI * 0.6);
+    ctx.stroke();
+    ctx.strokeStyle = '#d8c39a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(30 + Math.cos(-Math.PI * 0.6) * 18, -32 + bob + Math.sin(-Math.PI * 0.6) * 18);
+    ctx.lineTo(30 + Math.cos(Math.PI * 0.6) * 18, -32 + bob + Math.sin(Math.PI * 0.6) * 18);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawArrows() {
+    ctx.strokeStyle = '#3a2a1a';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (const a of arrows) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y + 14);
+      ctx.lineTo(a.x, a.y - 10);
+      ctx.stroke();
+      ctx.fillStyle = '#3a2a1a';
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - 16);
+      ctx.lineTo(a.x - 5, a.y - 6);
+      ctx.lineTo(a.x + 5, a.y - 6);
+      ctx.closePath();
+      ctx.fill();
+      // fletching
+      ctx.fillStyle = '#e84855';
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y + 14);
+      ctx.lineTo(a.x - 5, a.y + 20);
+      ctx.lineTo(a.x, a.y + 17);
+      ctx.lineTo(a.x + 5, a.y + 20);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawBalloons() {
+    for (const b of balloons) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y + b.radius);
+      ctx.lineTo(b.x, b.y + b.radius + 22);
+      ctx.stroke();
+
+      const grad = ctx.createRadialGradient(
+        b.x - b.radius * 0.35, b.y - b.radius * 0.35, b.radius * 0.15,
+        b.x, b.y, b.radius
+      );
+      grad.addColorStop(0, lighten(b.color));
+      grad.addColorStop(1, b.color);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y, b.radius * 0.85, b.radius, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // knot
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.moveTo(b.x - 4, b.y + b.radius);
+      ctx.lineTo(b.x + 4, b.y + b.radius);
+      ctx.lineTo(b.x, b.y + b.radius + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.beginPath();
+      ctx.ellipse(b.x - b.radius * 0.35, b.y - b.radius * 0.4, b.radius * 0.2, b.radius * 0.3, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function lighten(hex) {
+    const c = hex.replace('#', '');
+    const r = Math.min(255, parseInt(c.substring(0, 2), 16) + 80);
+    const g = Math.min(255, parseInt(c.substring(2, 4), 16) + 80);
+    const b = Math.min(255, parseInt(c.substring(4, 6), 16) + 80);
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHUD() {
+    ctx.fillStyle = '#1b1f2a';
+    ctx.font = 'bold 24px Segoe UI, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Score: ' + score, 20, 36);
+
+    ctx.textAlign = 'right';
+    ctx.fillText('Best: ' + highScore, W - 20, 36);
+
+    // lives as hearts
+    ctx.textAlign = 'left';
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < lives ? '#e84855' : 'rgba(27,31,42,0.25)';
+      drawHeart(20 + i * 30, 60, 10);
+    }
+  }
+
+  function drawHeart(cx, cy, size) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + size * 0.3);
+    ctx.bezierCurveTo(cx, cy, cx - size, cy, cx - size, cy + size * 0.3);
+    ctx.bezierCurveTo(cx - size, cy + size * 0.7, cx, cy + size, cx, cy + size * 1.2);
+    ctx.bezierCurveTo(cx, cy + size, cx + size, cy + size * 0.7, cx + size, cy + size * 0.3);
+    ctx.bezierCurveTo(cx + size, cy, cx, cy, cx, cy + size * 0.3);
+    ctx.fill();
+  }
+
+  function drawOverlay() {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+
+    if (state === 'start') {
+      ctx.font = 'bold 48px Segoe UI, sans-serif';
+      ctx.fillText('🐵 Monkey Balloon Shooter 🎈', W / 2, H / 2 - 80);
+      ctx.font = '22px Segoe UI, sans-serif';
+      ctx.fillText('Move with Arrow Keys — Shoot with Space', W / 2, H / 2 - 20);
+      ctx.fillText('Pop the balloons before they float away!', W / 2, H / 2 + 16);
+      ctx.font = 'bold 26px Segoe UI, sans-serif';
+      ctx.fillText('Press SPACE to start', W / 2, H / 2 + 80);
+    } else if (state === 'gameover') {
+      ctx.font = 'bold 48px Segoe UI, sans-serif';
+      ctx.fillText('Game Over', W / 2, H / 2 - 60);
+      ctx.font = '26px Segoe UI, sans-serif';
+      ctx.fillText('Score: ' + score, W / 2, H / 2 - 10);
+      ctx.fillText('Best: ' + highScore, W / 2, H / 2 + 24);
+      ctx.font = 'bold 24px Segoe UI, sans-serif';
+      ctx.fillText('Press SPACE to play again', W / 2, H / 2 + 80);
+    }
+  }
+
+  function draw() {
+    drawBackground();
+    drawBalloons();
+    drawMonkey();
+    drawArrows();
+    drawParticles();
+    drawHUD();
+
+    if (screenFlash > 0) {
+      ctx.fillStyle = `rgba(232, 72, 85, ${screenFlash * 0.35})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (state !== 'playing') {
+      drawOverlay();
+    }
+  }
+
+  function loop(timestamp) {
+    const dt = Math.min(0.033, (timestamp - lastTime) / 1000 || 0);
+    lastTime = timestamp;
+
+    if (state === 'playing') {
+      update(dt);
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
