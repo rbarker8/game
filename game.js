@@ -12,6 +12,16 @@
   const BALLOON_COLORS = ['#e84855', '#ff9f1c', '#ffd23f', '#2ec4b6', '#4361ee', '#c9184a', '#8ac926'];
   const HIGH_SCORE_KEY = 'monkeyBalloonHighScore';
 
+  const POWERUP_CHANCE = 0.16;
+  const POWERUP_DURATION = 8;
+  const POWER_INFO = {
+    speed: { color: '#39ff14', label: 'SPEED BOOST', speedMult: 1.7 },
+    triple: { color: '#ff6b35', label: 'TRIPLE SHOT' },
+    homing: { color: '#9b5de5', label: 'HOMING ARROWS' },
+  };
+  const POWER_TYPES = Object.keys(POWER_INFO);
+  const TRIPLE_SPREAD = 0.32; // radians between each of the 3 arrows
+
   let state = 'start'; // start | playing | gameover
   let lastTime = 0;
   let score = 0;
@@ -37,6 +47,8 @@
   let arrows = [];
   let balloons = [];
   let particles = [];
+  let textPopups = [];
+  const powerups = { speed: 0, triple: 0, homing: 0 };
 
   function resetGame() {
     score = 0;
@@ -50,6 +62,10 @@
     arrows = [];
     balloons = [];
     particles = [];
+    textPopups = [];
+    powerups.speed = 0;
+    powerups.triple = 0;
+    powerups.homing = 0;
     screenFlash = 0;
   }
 
@@ -87,29 +103,50 @@
   function shoot() {
     if (shootTimer > 0) return;
     shootTimer = SHOOT_COOLDOWN;
-    arrows.push({
-      x: monkey.x + monkey.facing * 18,
-      y: monkey.y - 46,
-      vx: 0,
-      vy: -ARROW_SPEED,
-    });
+    const homing = powerups.homing > 0;
+    const originX = monkey.x + monkey.facing * 18;
+    const originY = monkey.y - 46;
+
+    const angles = powerups.triple > 0 ? [-TRIPLE_SPREAD, 0, TRIPLE_SPREAD] : [0];
+    for (const angle of angles) {
+      arrows.push({
+        x: originX,
+        y: originY,
+        vx: Math.sin(angle) * ARROW_SPEED,
+        vy: -Math.cos(angle) * ARROW_SPEED,
+        homing,
+      });
+    }
   }
 
   // ---------- Spawning ----------
   function spawnBalloon() {
     const radius = 18 + Math.random() * 16;
+    const powerType = Math.random() < POWERUP_CHANCE
+      ? POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)]
+      : null;
     balloons.push({
       x: radius + Math.random() * (W - radius * 2),
       y: H + radius + 10,
       vy: -(50 + Math.random() * 50 + elapsed * 1.2),
       radius,
-      color: BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)],
+      color: powerType ? POWER_INFO[powerType].color : BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)],
       swayFreq: 0.6 + Math.random() * 1.2,
       swayAmp: 15 + Math.random() * 25,
       swayPhase: Math.random() * Math.PI * 2,
       baseX: 0,
+      powerType,
     });
     balloons[balloons.length - 1].baseX = balloons[balloons.length - 1].x;
+  }
+
+  function spawnTextPopup(x, y, text, color) {
+    textPopups.push({ x, y, text, color, life: 1.2, maxLife: 1.2 });
+  }
+
+  function activatePower(type, x, y) {
+    powerups[type] = POWERUP_DURATION;
+    spawnTextPopup(x, y, POWER_INFO[type].label + '!', POWER_INFO[type].color);
   }
 
   function spawnPop(x, y, color) {
@@ -134,7 +171,12 @@
     if (shootTimer > 0) shootTimer -= dt;
     if (screenFlash > 0) screenFlash -= dt * 2;
 
+    for (const type of POWER_TYPES) {
+      if (powerups[type] > 0) powerups[type] = Math.max(0, powerups[type] - dt);
+    }
+
     // Monkey movement
+    const speedMult = powerups.speed > 0 ? POWER_INFO.speed.speedMult : 1;
     let dx = 0, dy = 0;
     if (keys.left) { dx -= 1; monkey.facing = -1; }
     if (keys.right) { dx += 1; monkey.facing = 1; }
@@ -142,8 +184,8 @@
     if (keys.down) dy += 1;
     if (dx !== 0 || dy !== 0) {
       const len = Math.hypot(dx, dy);
-      monkey.x += (dx / len) * MONKEY_SPEED * dt;
-      monkey.y += (dy / len) * MONKEY_SPEED * dt;
+      monkey.x += (dx / len) * MONKEY_SPEED * speedMult * dt;
+      monkey.y += (dy / len) * MONKEY_SPEED * speedMult * dt;
       monkey.walkCycle += dt * 10;
     }
     monkey.x = clamp(monkey.x, monkey.w / 2, W - monkey.w / 2);
@@ -160,8 +202,27 @@
     // Arrows
     for (let i = arrows.length - 1; i >= 0; i--) {
       const a = arrows[i];
+      if (a.homing) {
+        let nearest = null;
+        let nearestDist = Infinity;
+        for (const b of balloons) {
+          const d = Math.hypot(b.x - a.x, b.y - a.y);
+          if (d < nearestDist) { nearestDist = d; nearest = b; }
+        }
+        if (nearest) {
+          const dx = nearest.x - a.x;
+          const dy = nearest.y - a.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const desiredVx = (dx / dist) * ARROW_SPEED;
+          const desiredVy = (dy / dist) * ARROW_SPEED;
+          const steer = Math.min(1, 6 * dt);
+          a.vx += (desiredVx - a.vx) * steer;
+          a.vy += (desiredVy - a.vy) * steer;
+        }
+      }
+      a.x += a.vx * dt;
       a.y += a.vy * dt;
-      if (a.y < -20) arrows.splice(i, 1);
+      if (a.y < -20 || a.x < -20 || a.x > W + 20) arrows.splice(i, 1);
     }
 
     // Balloons
@@ -184,7 +245,12 @@
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
         if (dist < b.radius + 6) {
           spawnPop(b.x, b.y, b.color);
-          score += Math.max(5, Math.round(40 - b.radius));
+          if (b.powerType) {
+            activatePower(b.powerType, b.x, b.y);
+            score += 25;
+          } else {
+            score += Math.max(5, Math.round(40 - b.radius));
+          }
           balloons.splice(j, 1);
           arrows.splice(i, 1);
           break;
@@ -200,6 +266,14 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.vy += 220 * dt;
+    }
+
+    // Text popups
+    for (let i = textPopups.length - 1; i >= 0; i--) {
+      const t = textPopups[i];
+      t.life -= dt;
+      if (t.life <= 0) { textPopups.splice(i, 1); continue; }
+      t.y -= 30 * dt;
     }
   }
 
@@ -344,35 +418,57 @@
   }
 
   function drawArrows() {
-    ctx.strokeStyle = '#3a2a1a';
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
     for (const a of arrows) {
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(Math.atan2(a.vx, -a.vy));
+
+      if (a.homing) {
+        ctx.fillStyle = 'rgba(155, 93, 229, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = '#3a2a1a';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y + 14);
-      ctx.lineTo(a.x, a.y - 10);
+      ctx.moveTo(0, 14);
+      ctx.lineTo(0, -10);
       ctx.stroke();
       ctx.fillStyle = '#3a2a1a';
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y - 16);
-      ctx.lineTo(a.x - 5, a.y - 6);
-      ctx.lineTo(a.x + 5, a.y - 6);
+      ctx.moveTo(0, -16);
+      ctx.lineTo(-5, -6);
+      ctx.lineTo(5, -6);
       ctx.closePath();
       ctx.fill();
       // fletching
-      ctx.fillStyle = '#e84855';
+      ctx.fillStyle = a.homing ? '#9b5de5' : '#e84855';
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y + 14);
-      ctx.lineTo(a.x - 5, a.y + 20);
-      ctx.lineTo(a.x, a.y + 17);
-      ctx.lineTo(a.x + 5, a.y + 20);
+      ctx.moveTo(0, 14);
+      ctx.lineTo(-5, 20);
+      ctx.lineTo(0, 17);
+      ctx.lineTo(5, 20);
       ctx.closePath();
       ctx.fill();
+
+      ctx.restore();
     }
   }
 
   function drawBalloons() {
     for (const b of balloons) {
+      if (b.powerType) {
+        const pulse = 4 + Math.sin(elapsed * 6) * 3;
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y, b.radius * 0.85 + pulse, b.radius + pulse, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.strokeStyle = 'rgba(0,0,0,0.25)';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -405,7 +501,58 @@
       ctx.beginPath();
       ctx.ellipse(b.x - b.radius * 0.35, b.y - b.radius * 0.4, b.radius * 0.2, b.radius * 0.3, -0.4, 0, Math.PI * 2);
       ctx.fill();
+
+      if (b.powerType) drawPowerIcon(b.powerType, b.x, b.y, b.radius);
     }
+  }
+
+  function drawPowerIcon(type, x, y, radius) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = '#fff';
+    ctx.fillStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const s = radius * 0.5;
+
+    if (type === 'speed') {
+      ctx.beginPath();
+      ctx.moveTo(s * 0.2, -s);
+      ctx.lineTo(-s * 0.6, s * 0.15);
+      ctx.lineTo(0, s * 0.15);
+      ctx.lineTo(-s * 0.2, s);
+      ctx.lineTo(s * 0.6, -s * 0.15);
+      ctx.lineTo(0, -s * 0.15);
+      ctx.closePath();
+      ctx.fill();
+    } else if (type === 'triple') {
+      for (const ang of [-0.5, 0, 0.5]) {
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(0, s);
+        ctx.lineTo(0, -s);
+        ctx.moveTo(0, -s);
+        ctx.lineTo(-s * 0.35, -s * 0.35);
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.35, -s * 0.35);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (type === 'homing') {
+      ctx.beginPath();
+      ctx.arc(0, 0, s, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.45, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   function lighten(hex) {
@@ -442,6 +589,47 @@
       ctx.fillStyle = i < lives ? '#e84855' : 'rgba(27,31,42,0.25)';
       drawHeart(20 + i * 30, 60, 10);
     }
+
+    drawPowerupHUD();
+  }
+
+  function drawPowerupHUD() {
+    let hy = 90;
+    for (const type of POWER_TYPES) {
+      const remaining = powerups[type];
+      if (remaining <= 0) continue;
+      const info = POWER_INFO[type];
+      const frac = remaining / POWERUP_DURATION;
+
+      ctx.fillStyle = info.color;
+      ctx.beginPath();
+      ctx.arc(28, hy + 8, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(27,31,42,0.85)';
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(info.label, 44, hy + 12);
+
+      const barW = 90;
+      ctx.fillStyle = 'rgba(27,31,42,0.2)';
+      ctx.fillRect(44, hy + 16, barW, 4);
+      ctx.fillStyle = info.color;
+      ctx.fillRect(44, hy + 16, barW * frac, 4);
+
+      hy += 30;
+    }
+  }
+
+  function drawTextPopups() {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 18px Segoe UI, sans-serif';
+    for (const t of textPopups) {
+      ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+      ctx.fillStyle = t.color;
+      ctx.fillText(t.text, t.x, t.y);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawHeart(cx, cy, size) {
@@ -466,8 +654,12 @@
       ctx.font = '22px Segoe UI, sans-serif';
       ctx.fillText('Move with Arrow Keys — Shoot with Space', W / 2, H / 2 - 20);
       ctx.fillText('Pop the balloons before they float away!', W / 2, H / 2 + 16);
+      ctx.font = '16px Segoe UI, sans-serif';
+      ctx.fillStyle = '#ffd23f';
+      ctx.fillText('Glowing balloons grant power-ups: Speed, Triple Shot, Homing Arrows', W / 2, H / 2 + 46);
+      ctx.fillStyle = '#fff';
       ctx.font = 'bold 26px Segoe UI, sans-serif';
-      ctx.fillText('Press SPACE to start', W / 2, H / 2 + 80);
+      ctx.fillText('Press SPACE to start', W / 2, H / 2 + 100);
     } else if (state === 'gameover') {
       ctx.font = 'bold 48px Segoe UI, sans-serif';
       ctx.fillText('Game Over', W / 2, H / 2 - 60);
@@ -485,6 +677,7 @@
     drawMonkey();
     drawArrows();
     drawParticles();
+    drawTextPopups();
     drawHUD();
 
     if (screenFlash > 0) {
