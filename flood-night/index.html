@@ -62,6 +62,7 @@ body.touch #touch{display:flex}
 .nc:hover,.nc:focus-visible{border-color:var(--gold);outline:none}
 .nc .n{font:400 22px 'Lilita One',sans-serif;color:var(--gold);display:block}
 .nc .s{font-size:20px;letter-spacing:2px;color:var(--gold)}
+.nc .s i{font-style:normal;color:#3a3f8f}
 .nc.next{border-color:var(--green)}
 .nc.paper{background:#3b2a12;border-color:#a9780d}
 .stars{font-size:44px;color:var(--gold);letter-spacing:6px;line-height:1}
@@ -73,6 +74,13 @@ body.touch #touch{display:flex}
 input[type=text],textarea{width:100%;font:16px Nunito,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--edge);background:#0e1138;color:var(--ink)}
 .journal li{margin:6px 0}
 kbd{background:#0e1138;border:2px solid var(--edge);border-bottom-width:4px;border-radius:7px;padding:0 7px;font:800 15px Nunito,sans-serif}
+.ups{display:grid;gap:10px;margin-top:10px}
+.up{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel2);border-radius:14px;padding:10px 12px}
+.upi{width:40px;height:40px;border-radius:50%;box-shadow:0 0 14px currentColor}
+.pips i{display:inline-block;width:14px;height:14px;border-radius:4px;background:#0e1138;border:2px solid var(--edge);margin-right:3px;vertical-align:-2px}
+.maxed{font:400 20px 'Lilita One',sans-serif;color:var(--green);padding:0 10px}
+.big[disabled]{opacity:.55;cursor:default;filter:none}
+@media(max-width:600px){.up{grid-template-columns:auto minmax(0,1fr)}.up .big,.up .maxed{grid-column:1/-1}}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:16px}
 /* Tudor Times */
 .paperbox{background:#f3e6c8;color:#2b2013;border-radius:6px;padding:16px;font-family:'IM Fell English',Georgia,serif;box-shadow:inset 0 0 40px #c9a86a}
@@ -108,7 +116,7 @@ kbd{background:#0e1138;border:2px solid var(--edge);border-bottom-width:4px;bord
 {
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d');
-const W=960,H=600,CELL=40,RIVER=86;
+const W=960,H=600,CELL=40,RIVER=100;
 const ov=$('#ov');
 
 /* ---------- lesson content ---------- */
@@ -168,51 +176,80 @@ const NIGHTS=[
 ];
 
 /* ---------- save ---------- */
-const DEF={calm:true,sound:false,stars:[0,0,0,0,0],read:{},paper:null,chosen:false};
+const UPS={power:{name:'Power',desc:'Each zap does more damage to a Gloop.',costs:[10,25,45],c:'#ff8a3d'},
+ rate:{name:'Speed',desc:'Zap more often.',costs:[10,25,45],c:'#4be08a'},
+ range:{name:'Glow',desc:'Bigger lantern light, and zaps fly further.',costs:[8,20,40],c:'#7dd3ff'},
+ multi:{name:'Spread',desc:'Fire extra bolts with every zap.',costs:[20,40,70],c:'#a46bff'}};
+const newCamp=()=>({wood:30,sparks:0,walls:[],up:{power:0,rate:0,range:0,multi:0},nights:0});
+const DEF={calm:true,sound:false,stars:[0,0,0,0,0],read:{},paper:null,chosen:false,camp:null};
 let save=Object.assign({},DEF,window.claude?.hot?.data?.save||{});
 try{const s=JSON.parse(localStorage.getItem('floodNight')||'null');if(s&&!window.claude?.hot?.data?.save)save=Object.assign({},DEF,s)}catch(e){}
+if(!save.camp)save.camp=newCamp();
+save.camp.up=Object.assign({power:0,rate:0,range:0,multi:0},save.camp.up);
+const camp=()=>save.camp;
 function store(){try{localStorage.setItem('floodNight',JSON.stringify(save))}catch(e){}}
 window.claude?.hot?.snapshot?.(()=>({save}));
+function saveCamp(){if(!G||G.phase==='menu')return;const c=camp();c.wood=G.wood;c.sparks=G.sparks;c.walls=[...G.walls.values()].map(w=>[w.cx,w.cy,Math.round(w.hp)]);store()}
 
 /* ---------- sound (soft, off by default) ---------- */
 let ac=null;
 function tone(f,d=.12,type='sine',v=.06,slide=0){if(!save.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.linearRampToValueAtTime(f+slide,ac.currentTime+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 const sfx={zap:()=>tone(660,.08,'triangle',.035,220),pop:()=>tone(300,.12,'sine',.05,-150),build:()=>tone(140,.1,'square',.025),pick:()=>tone(880,.08,'sine',.04),
- good:()=>{tone(523,.15);setTimeout(()=>tone(784,.25),120)},soft:()=>tone(330,.25,'sine',.04),bell:()=>{tone(392,1.2,'sine',.06);setTimeout(()=>tone(392,1.2,'sine',.05),600)},chest:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle',.04),i*80))};
+ good:()=>{tone(523,.15);setTimeout(()=>tone(784,.25),120)},soft:()=>tone(330,.25,'sine',.04),bell:()=>{tone(392,1.2,'sine',.06);setTimeout(()=>tone(392,1.2,'sine',.05),600)},chest:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle',.04),i*80)),
+ up:()=>[392,523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle',.04),i*70))};
 
 /* ---------- world ---------- */
+const WW=1920,WH=1200;
 const BUILD=[
- {x:70,y:400,w:110,h:80,name:'Farmhouse',roof:'#8a6a3a'},
- {x:235,y:470,w:110,h:80,name:'Bakery',roof:'#7a4a32'},
- {x:405,y:345,w:150,h:120,name:'All Saints\' Church',church:1},
- {x:615,y:470,w:110,h:80,name:'Weaver\'s house',roof:'#6e5a3a'},
- {x:780,y:400,w:110,h:80,name:'The Inn',roof:'#7a4a32'}];
-let G=null;
+ {x:150,y:470,w:110,h:80,name:'Farmhouse',roof:'#8a6a3a'},
+ {x:520,y:400,w:110,h:80,name:'Mill house',roof:'#6e5a3a'},
+ {x:380,y:780,w:110,h:80,name:'Bakery',roof:'#7a4a32'},
+ {x:640,y:990,w:110,h:80,name:'Weaver\'s house',roof:'#6e5a3a'},
+ {x:880,y:640,w:160,h:140,name:'All Saints\' Church',church:1},
+ {x:1220,y:780,w:120,h:80,name:'The Inn',roof:'#7a4a32'},
+ {x:1440,y:440,w:120,h:90,name:'Smithy',roof:'#4a4a52',smithy:1},
+ {x:1650,y:880,w:110,h:80,name:'Cottage',roof:'#8a6a3a'},
+ {x:1150,y:1010,w:110,h:80,name:'Shepherd\'s hut',roof:'#6e5a3a'}];
+const BELL={x:960,y:815},FORGE={x:1500,y:565};
+const NPCSPOTS=[[360,300],[960,290],[1560,320],[300,700],[800,880],[1450,700],[1750,620],[620,620],[1250,560]];
+let G=null,cam={x:0,y:0};
 let rnd=1;const R=()=>(rnd=rnd*16807%2147483647)/2147483647;
+const prog=()=>G.phase==='night'||G.phase==='done'?Math.min(1,G.t/G.dur):0;
+const tier=()=>{const p=prog();return p<1/3?0:p<2/3?1:2};
+const L=()=>camp().up;
+const lantern={dmg:()=>1+L().power,cd:()=>[.3,.24,.19,.14][L().rate],light:()=>190+L().range*55,life:()=>.8+L().range*.3,bolts:()=>[1,2,3,5][L().multi]};
+const lanternCol=()=>['#ffe27a','#ffb347','#7dd3ff','#d29bff'][Math.min(3,Math.floor((L().power+L().rate+L().range+L().multi)/3))];
 
 function newGame(n){
- const calm=save.calm;
- G={n,phase:'day',calm,t:0,dur:calm?70:85,spawnT:2,wood:30,walls:new Map(),sprites:[],bolts:[],parts:[],pops:[],
+ const calm=save.calm,c=camp();
+ G={n,phase:'day',calm,t:0,dur:calm?70:85,spawnT:2,wood:c.wood,sparks:c.sparks,walls:new Map(),sprites:[],bolts:[],parts:[],pops:[],
   piles:[],npcs:[],chests:[],chestTimes:(n===4?[.12,.35,.6,.82]:[.15,.45,.75]),cIdx:0,qOrder:shuffle(NIGHTS[n].qs.slice()),qi:0,
-  asked:0,right:0,zaps:0,build:false,face:{x:0,y:-1},cd:0,triple:0,soggy:0,
-  p:{x:480,y:300,r:14,walk:0},
+  asked:0,right:0,zaps:0,earned:0,build:false,face:{x:0,y:-1},cd:0,triple:0,soggy:0,lastTier:0,
+  p:{x:BELL.x,y:BELL.y+50,r:14,walk:0},
   bld:BUILD.map(b=>({...b,max:b.church?60:40,hp:b.church?60:40})),hint:''};
- NIGHTS[n].facts.forEach((f,i)=>G.npcs.push({...f,i,x:[200,480,760][i],y:[250,215,250][i],read:false,bob:R()*6}));
- for(let i=0;i<5;i++){const p=freeSpot();G.piles.push({x:p.x,y:p.y})}
+ for(const [cx,cy,hp] of c.walls)G.walls.set(key(cx,cy),{cx,cy,hp:Math.max(1,hp),max:100});
+ const s0=near(BELL.x,BELL.y+50);G.p.x=s0.x;G.p.y=s0.y;
+ const spots=shuffle(NPCSPOTS.slice());
+ NIGHTS[n].facts.forEach((f,i)=>{const s=near(spots[i][0],spots[i][1]);G.npcs.push({...f,i,x:s.x,y:s.y,read:false,bob:R()*6})});
+ for(let i=0;i<6;i++){const p=freeSpot();G.piles.push({x:p.x,y:p.y})}
+ camC();
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function hitsBuilding(x,y,r,pad=0){return G.bld.find(b=>x+r>b.x-pad&&x-r<b.x+b.w+pad&&y+r>b.y-pad&&y-r<b.y+b.h+pad)}
-function freeSpot(){for(let k=0;k<80;k++){const x=60+Math.random()*840,y=140+Math.random()*420;if(!hitsBuilding(x,y,24,10)&&!wallAt(x,y)&&Math.hypot(x-G.p.x,y-G.p.y)>60)return{x,y}}return{x:480,y:200}}
+function okSpot(x,y){return !hitsBuilding(x,y,24,10)&&!circleWall(x,y,22)&&x>40&&x<WW-40&&y>RIVER+50&&y<WH-40}
+function near(x,y){for(let r=0;r<400;r+=20)for(let k=0;k<12;k++){const a=k/12*6.28,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(okSpot(px,py))return{x:px,y:py};if(!r)break}return{x,y}}
+function freeSpot(){for(let k=0;k<120;k++){const x=60+Math.random()*(WW-120),y=RIVER+60+Math.random()*(WH-RIVER-120);if(okSpot(x,y)&&Math.hypot(x-G.p.x,y-G.p.y)>80)return{x,y}}return near(960,500)}
 const key=(cx,cy)=>cx+','+cy;
-function wallAt(x,y){return G.walls.get(key(Math.floor(x/CELL),Math.floor(y/CELL)))}
 function circleWall(x,y,r){const c0=Math.floor((x-r)/CELL),c1=Math.floor((x+r)/CELL),r0=Math.floor((y-r)/CELL),r1=Math.floor((y+r)/CELL);
  for(let cx=c0;cx<=c1;cx++)for(let cy=r0;cy<=r1;cy++){const w=G.walls.get(key(cx,cy));if(!w)continue;const nx=Math.max(cx*CELL,Math.min(x,cx*CELL+CELL)),ny=Math.max(cy*CELL,Math.min(y,cy*CELL+CELL));if((nx-x)**2+(ny-y)**2<r*r)return w}return null}
-function canBuild(cx,cy){const x=cx*CELL,y=cy*CELL;if(cx<0||cx>=W/CELL||y<RIVER+14||y+CELL>H)return false;if(G.walls.has(key(cx,cy)))return false;
+function canBuild(cx,cy){const x=cx*CELL,y=cy*CELL;if(cx<0||x+CELL>WW||y<RIVER+14||y+CELL>WH)return false;if(G.walls.has(key(cx,cy)))return false;
  if(G.bld.some(b=>x<b.x+b.w&&x+CELL>b.x&&y<b.y+b.h&&y+CELL>b.y))return false;
  const p=G.p,nx=Math.max(x,Math.min(p.x,x+CELL)),ny=Math.max(y,Math.min(p.y,y+CELL));if((nx-p.x)**2+(ny-p.y)**2<p.r*p.r)return false;return true}
+function camC(){cam.x=Math.max(0,Math.min(WW-W,G.p.x-W/2));cam.y=Math.max(0,Math.min(WH-H,G.p.y-H/2))}
 
 /* ---------- input ---------- */
-const keys={};let mouse={x:0,y:0,on:false,t:0};let joy={x:0,y:0};
+const keys={};let mouse={x:0,y:0,on:false};let joy={x:0,y:0};
+const mw=()=>({x:mouse.x+cam.x,y:mouse.y+cam.y});
 addEventListener('keydown',e=>{if(!ov.hidden){if(e.key==='Escape'&&ov.dataset.esc)window[ov.dataset.esc]?.();return}
  const k=e.key.toLowerCase();keys[k]=true;
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
@@ -221,9 +258,9 @@ addEventListener('keydown',e=>{if(!ov.hidden){if(e.key==='Escape'&&ov.dataset.es
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;Object.assign(mouse,toCanvas(e),{on:true})});
-cv.addEventListener('pointerdown',e=>{if(!G||G.phase==='menu')return;const p=toCanvas(e);
- if(e.pointerType==='mouse'){Object.assign(mouse,p,{on:true});
-  const near=nearThing();if(near&&Math.hypot(near.x-p.x,near.y-p.y)<40){use();return}
+cv.addEventListener('pointerdown',e=>{if(!G||G.phase==='menu')return;const s=toCanvas(e);
+ if(e.pointerType==='mouse'){Object.assign(mouse,s,{on:true});const p=mw();
+  const nt=nearThing();if(nt&&Math.hypot(nt.x-p.x,nt.y-p.y)<40){use();return}
   act(p)}});
 function setTouch(){document.body.classList.add('touch')}
 if(matchMedia('(pointer:coarse)').matches)setTouch();
@@ -238,58 +275,66 @@ $('#tShoot').onclick=()=>{mouse.on=false;act()};$('#tBuild').onclick=toggleBuild
 function act(at){if(!G||G.phase==='menu')return;if(G.build){placeWall(at);return}shoot(at)}
 function toggleBuild(){if(!G||G.phase==='menu')return;G.build=!G.build;$('#tShoot').textContent=G.build?'Place':'Zap';$('#tBuild').textContent=G.build?'Stop':'Build'}
 function ghostCell(at){const p=G.p;let gx,gy;
- if(at||mouse.on){const m=at||mouse;const d=Math.hypot(m.x-p.x,m.y-p.y);if(d<170){gx=m.x;gy=m.y}}
+ if(at||mouse.on){const m=at||mw();const d=Math.hypot(m.x-p.x,m.y-p.y);if(d<170){gx=m.x;gy=m.y}}
  if(gx===undefined){gx=p.x+G.face.x*44;gy=p.y+G.face.y*44}
  return{cx:Math.floor(gx/CELL),cy:Math.floor(gy/CELL)}}
-function placeWall(at){const g=ghostCell(at);
- if(G.wood<10){popup(G.p.x,G.p.y-30,'Need 10 wood','#ffd98a');return}
- if(!canBuild(g.cx,g.cy)){popup(g.cx*CELL+20,g.cy*CELL,'Can\'t build there','#ffd98a');return}
- G.wood-=10;G.walls.set(key(g.cx,g.cy),{cx:g.cx,cy:g.cy,hp:100,max:100});sfx.build();burst(g.cx*CELL+20,g.cy*CELL+20,'#c08a4a',8)}
-function shoot(at){if(G.cd>0)return;G.cd=.26;const p=G.p;let a;
- if(at||mouse.on){const m=at||mouse;a=Math.atan2(m.y-p.y,m.x-p.x)}
- else{let best=null,bd=460;for(const s of G.sprites){const d=Math.hypot(s.x-p.x,s.y-p.y);if(d<bd){bd=d;best=s}}a=best?Math.atan2(best.y-p.y,best.x-p.x):Math.atan2(G.face.y,G.face.x)}
+function ghostState(g){const w=G.walls.get(key(g.cx,g.cy));if(w)return w.hp<w.max?(G.wood>=5?'repair':'poor'):'full';return canBuild(g.cx,g.cy)?(G.wood>=10?'ok':'poor'):'bad'}
+function placeWall(at){const g=ghostCell(at),st=ghostState(g),x=g.cx*CELL+20,y=g.cy*CELL+20;
+ if(st==='repair'){G.wood-=5;G.walls.get(key(g.cx,g.cy)).hp=100;sfx.build();popup(x,y-26,'Repaired!','#4be08a');burst(x,y,'#c08a4a',6);return}
+ if(st==='full'){popup(x,y-26,'Already strong','#ffd98a');return}
+ if(st==='poor'){popup(G.p.x,G.p.y-30,'Need more wood','#ffd98a');return}
+ if(st==='bad'){popup(x,y-26,'Can\'t build there','#ffd98a');return}
+ G.wood-=10;G.walls.set(key(g.cx,g.cy),{cx:g.cx,cy:g.cy,hp:100,max:100});sfx.build();burst(x,y,'#c08a4a',8)}
+function shoot(at){if(G.cd>0)return;G.cd=lantern.cd();const p=G.p;let a;
+ if(at||mouse.on){const m=at||mw();a=Math.atan2(m.y-p.y,m.x-p.x)}
+ else{let best=null,bd=380+L().range*90;for(const s of G.sprites){const d=Math.hypot(s.x-p.x,s.y-p.y);if(d<bd){bd=d;best=s}}a=best?Math.atan2(best.y-p.y,best.x-p.x):Math.atan2(G.face.y,G.face.x)}
  G.face={x:Math.cos(a),y:Math.sin(a)};
- const n=G.triple>0?[-.25,0,.25]:[0];for(const o of n)G.bolts.push({x:p.x,y:p.y,vx:Math.cos(a+o)*560,vy:Math.sin(a+o)*560,life:.8});sfx.zap()}
+ const n=lantern.bolts()+(G.triple>0?2:0),spread=n>1?Math.min(.9,.22*(n-1)):0;
+ for(let i=0;i<n;i++){const o=n>1?-spread/2+spread*i/(n-1):0;G.bolts.push({x:p.x,y:p.y,vx:Math.cos(a+o)*580,vy:Math.sin(a+o)*580,life:lantern.life(),dmg:lantern.dmg()})}sfx.zap()}
 function nearThing(){if(!G)return null;const p=G.p;let best=null,bd=56;
- const list=G.phase==='day'?[...G.npcs.map(n=>({...n,kind:'npc',ref:n})),{x:480,y:478,kind:'bell'}]:G.chests.filter(c=>!c.open).map(c=>({...c,kind:'chest',ref:c}));
+ const list=G.phase==='day'?[...G.npcs.map(n=>({...n,kind:'npc',ref:n})),{...BELL,kind:'bell'},{...FORGE,kind:'forge'}]:G.chests.filter(c=>!c.open).map(c=>({...c,kind:'chest',ref:c}));
  for(const t of list){const d=Math.hypot(t.x-p.x,t.y-p.y);if(d<bd){bd=d;best=t}}return best}
 function use(){if(!G||G.phase==='menu')return;const t=nearThing();if(!t)return;
- if(t.kind==='npc')factCard(t.ref);else if(t.kind==='bell')bellAsk();else if(t.kind==='chest')openChest(t.ref)}
+ if(t.kind==='npc')factCard(t.ref);else if(t.kind==='bell')bellAsk();else if(t.kind==='forge')shop(hide);else if(t.kind==='chest')openChest(t.ref)}
 
 /* ---------- update ---------- */
+function spawnGloop(){const tr=tier(),calm=G.calm;const alive=G.bld.filter(b=>b.hp>0);const tg=alive[Math.floor(Math.random()*alive.length)]||G.bld[4];
+ const big=tr===2&&Math.random()<(calm?.12:.2);
+ const hp=((calm?1:2)+tr*(calm?1:2)+(G.n>=3?1:0))*(big?3:1);
+ G.sprites.push({x:40+Math.random()*(WW-80),y:RIVER-6,r:big?27:15+tr*2,hp,max:hp,tier:tr,big,tg,spd:((calm?30:40)+Math.random()*16+G.n*3)*(1+tr*.25)*(big?.7:1),wob:Math.random()*6,eat:0})}
 function update(dt){
  const p=G.p;let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
- if(ml>.1){if(!mouse.on||G.build===false)G.face={x:mx/Math.max(ml,1e-3),y:my/Math.max(ml,1e-3)};p.walk+=dt*10}
- const sp=(G.soggy>0?120:215)*dt;
- const tryMove=(nx,ny)=>{if(nx<p.r||nx>W-p.r||ny<RIVER+p.r+6||ny>H-p.r)return false;if(hitsBuilding(nx,ny,p.r))return false;if(circleWall(nx,ny,p.r))return false;p.x=nx;p.y=ny;return true};
- tryMove(p.x+mx*sp,p.y);tryMove(p.x,p.y+my*sp);
+ if(ml>.1){G.face={x:mx/Math.max(ml,1e-3),y:my/Math.max(ml,1e-3)};p.walk+=dt*10}
+ const sp=(G.soggy>0?130:235)*dt;
+ const tryMove=(nx,ny)=>{if(nx<p.r||nx>WW-p.r||ny<RIVER+p.r+6||ny>WH-p.r)return false;if(hitsBuilding(nx,ny,p.r))return false;p.x=nx;p.y=ny;return true};
+ tryMove(p.x+mx*sp,p.y);tryMove(p.x,p.y+my*sp);camC();
  G.cd-=dt;G.triple=Math.max(0,G.triple-dt);G.soggy=Math.max(0,G.soggy-dt);
- // day pickups
  for(const pl of G.piles)if(!pl.got&&Math.hypot(pl.x-p.x,pl.y-p.y)<28){pl.got=1;G.wood+=10;sfx.pick();popup(pl.x,pl.y-20,'+10 wood','#ffc83d')}
  if(G.phase==='night'){
-  G.t+=dt;
-  if(G.cIdx<G.chestTimes.length&&G.t/G.dur>=G.chestTimes[G.cIdx]){const s=freeSpot();G.chests.push({x:s.x,y:s.y,open:false,born:G.t});G.cIdx++;sfx.chest();popup(s.x,s.y-30,'Loot chest!','#ffc83d')}
-  G.spawnT-=dt;const rate=(G.calm?3.4:2.3)-G.n*(G.calm?.25:.3)-(G.t/G.dur)*.6;
-  if(G.spawnT<=0&&G.t<G.dur-4){G.spawnT=Math.max(.7,rate);const alive=G.bld.filter(b=>b.hp>0);const tg=alive[Math.floor(Math.random()*alive.length)]||G.bld[2];
-   G.sprites.push({x:40+Math.random()*880,y:RIVER-6,r:15,hp:G.calm?1:2,tg,spd:(G.calm?30:40)+Math.random()*16+G.n*3,wob:Math.random()*6,eat:0})}
+  G.t+=dt;const tr=tier();
+  if(tr>G.lastTier){G.lastTier=tr;G.banner={t:tr===1?'The Gloops are getting stronger!':'Gloop level 3: the strongest Gloops are coming!',life:3.5};sfx.soft()}
+  if(G.cIdx<G.chestTimes.length&&G.t/G.dur>=G.chestTimes[G.cIdx]){const s=freeSpot();G.chests.push({x:s.x,y:s.y,open:false});G.cIdx++;sfx.chest();G.banner={t:'A loot chest appeared! Look for the gold dot on the map.',life:3}}
+  G.spawnT-=dt;const rate=((G.calm?3.4:2.3)-G.n*(G.calm?.25:.3)-tr*.35)/1.7;
+  if(G.spawnT<=0&&G.t<G.dur-4){G.spawnT=Math.max(.45,rate);spawnGloop()}
   for(const s of G.sprites){
    const tx=Math.max(s.tg.x,Math.min(s.x,s.tg.x+s.tg.w)),ty=Math.max(s.tg.y,Math.min(s.y,s.tg.y+s.tg.h));
    let dx=tx-s.x,dy=ty-s.y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;s.wob+=dt*5;
    const nx=s.x+dx*s.spd*dt,ny=s.y+dy*s.spd*dt;const w=circleWall(nx,ny,s.r);
-   if(w){s.eat+=dt;w.hp-=(G.calm?14:20)*dt;if(Math.random()<dt*6)burst(w.cx*CELL+20,w.cy*CELL+20,'#8a6a3a',1);
+   if(w){w.hp-=(G.calm?14:20)*(1+s.tier*.5)*(s.big?2:1)*dt;if(Math.random()<dt*6)burst(w.cx*CELL+20,w.cy*CELL+20,'#8a6a3a',1);
     if(w.hp<=0){G.walls.delete(key(w.cx,w.cy));burst(w.cx*CELL+20,w.cy*CELL+20,'#c08a4a',14);sfx.pop()}}
-   else{s.x=nx;s.y=ny;s.eat=0}
-   const hb=hitsBuilding(s.x,s.y,s.r-4);if(hb){s.dead=1;hb.hp=Math.max(0,hb.hp-(G.calm?5:8));burst(s.x,s.y,'#6b8fb0',16);sfx.pop();popup(s.x,s.y-24,'Splash!','#9fc8ff')}
+   else{s.x=nx;s.y=ny}
+   const hb=hitsBuilding(s.x,s.y,s.r-4);if(hb){s.dead=1;hb.hp=Math.max(0,hb.hp-((G.calm?5:8)+s.tier*2)*(s.big?2:1));burst(s.x,s.y,'#6b8fb0',16);sfx.pop();popup(s.x,s.y-24,'Splash!','#9fc8ff')}
    const pd=Math.hypot(s.x-p.x,s.y-p.y);if(pd<s.r+p.r){const a=Math.atan2(p.y-s.y,p.x-s.x);tryMove(p.x+Math.cos(a)*6,p.y+Math.sin(a)*6);G.soggy=.8}
   }
   for(const b of G.bolts){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-   for(const s of G.sprites)if(!s.dead&&Math.hypot(s.x-b.x,s.y-b.y)<s.r+5){b.life=0;s.hp--;burst(b.x,b.y,'#ffe27a',5);
-    if(s.hp<=0){s.dead=1;G.zaps++;G.wood+=2;burst(s.x,s.y,'#a46bff',14);popup(s.x,s.y-20,'+2 wood','#ffc83d');sfx.pop()}break}}
+   for(const s of G.sprites)if(!s.dead&&Math.hypot(s.x-b.x,s.y-b.y)<s.r+5){b.life=0;s.hp-=b.dmg;burst(b.x,b.y,lanternCol(),5);
+    if(s.hp<=0){s.dead=1;G.zaps++;const sp=s.big?5:1+s.tier;G.sparks+=sp;G.earned+=sp;G.wood+=s.big?6:2;burst(s.x,s.y,'#a46bff',14);popup(s.x,s.y-20,`+${sp} spark${sp>1?'s':''}`,'#d29bff');sfx.pop()}break}}
   G.sprites=G.sprites.filter(s=>!s.dead);
   if(flood()>=1)endNight(false);else if(G.t>=G.dur&&!G.sprites.length)endNight(true);else if(G.t>=G.dur+8)endNight(true);
  }
- G.bolts=G.bolts.filter(b=>b.life>0&&b.x>-10&&b.x<W+10&&b.y>-10&&b.y<H+10);
+ if(G.banner){G.banner.life-=dt;if(G.banner.life<=0)G.banner=null}
+ G.bolts=G.bolts.filter(b=>b.life>0);
  for(const q of G.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=200*dt;q.life-=dt}G.parts=G.parts.filter(q=>q.life>0);
  for(const q of G.pops){q.y-=30*dt;q.life-=dt}G.pops=G.pops.filter(q=>q.life>0);
  hint();
@@ -298,43 +343,46 @@ function flood(){let a=0,m=0;for(const b of G.bld){a+=b.max-b.hp;m+=b.max}return
 function burst(x,y,c,n){if(G.calm)n=Math.ceil(n/2);for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*120;G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:.4+Math.random()*.4,c})}}
 function popup(x,y,t,c){G.pops.push({x,y,t,c,life:1.3})}
 function hint(){let h;const t=nearThing();
- const kb=!document.body.classList.contains('touch');const U=kb?'press E':'tap Use';
+ const kb=!document.body.classList.contains('touch');const U=kb?'Press E':'Tap Use';
  if(G.phase==='day'){
-  if(t&&t.kind==='npc')h=`${t.who} the ${t.role} has news. ${kb?'Press E':'Tap Use'} to listen.`;
-  else if(t&&t.kind==='bell')h=`The church bell. ${kb?'Press E':'Tap Use'} when you're ready for the night.`;
-  else if(G.npcs.some(n=>!n.read))h='Villagers with a gold ! have news for you. Wood piles give you building wood.';
-  else h='You have all the news! Get more wood, or ring the church bell when you\'re ready.';
+  if(t&&t.kind==='npc')h=`${t.who} the ${t.role} has news. ${U} to listen.`;
+  else if(t&&t.kind==='bell')h=`The church bell. ${U} when you're ready for the night.`;
+  else if(t&&t.kind==='forge')h=`The smithy's forge. ${U} to upgrade your lantern.`;
+  else if(G.npcs.some(n=>!n.read))h='Gold dots on the map are villagers with news. Wood piles give building wood.';
+  else h='You have all the news! Upgrade your lantern at the smithy, or ring the church bell.';
  }else{
-  if(t&&t.kind==='chest')h=`A loot chest! ${kb?'Press E':'Tap Use'} to open it.`;
-  else if(G.build)h=kb?'Build mode: Space or click places a wall (10 wood). B to stop.':'Build mode: tap Place for a wall (10 wood).';
+  if(t&&t.kind==='chest')h=`A loot chest! ${U} to open it.`;
+  else if(G.build)h=kb?'Build mode: Space or click places a wall (10 wood) or repairs one (5 wood). B to stop.':'Build mode: tap Place for a wall (10 wood) or a repair (5 wood).';
   else h=kb?'Space zaps the nearest Gloop. Click to aim. B builds walls.':'Zap aims for you. Build makes walls to block Gloops.';
  }G.hint=h}
 
 /* ---------- drawing ---------- */
-const bg=document.createElement('canvas');bg.width=W;bg.height=H;
-{const b=bg.getContext('2d');b.fillStyle='#3f7a3a';b.fillRect(0,0,W,H);rnd=7;
- for(let i=0;i<2600;i++){b.fillStyle=['#46853f','#386d34','#4d8e44','#335f30'][i%4];b.fillRect(R()*W,R()*H,3,3+R()*4)}
- b.fillStyle='#8a6b47';b.beginPath();b.moveTo(455,600);b.lineTo(455,465);b.lineTo(505,465);b.lineTo(505,600);b.fill();
- b.fillRect(0,555,W,26);b.fillStyle='#6f5639';for(let i=0;i<300;i++)b.fillRect(R()*W,555+R()*26,3,2);
- b.fillStyle='#5e4a2f';b.fillRect(0,RIVER,W,22);for(let i=0;i<400;i++){b.fillStyle=R()<.5?'#4f3e27':'#6e5838';b.fillRect(R()*W,RIVER+R()*22,4,3)}
- for(let i=0;i<14;i++){const x=30+R()*900,y=150+R()*380;if(BUILD.some(q=>x>q.x-30&&x<q.x+q.w+30&&y>q.y-40&&y<q.y+q.h+30))continue;b.fillStyle='#2b5a2a';b.beginPath();b.arc(x,y,14+R()*8,0,7);b.fill();b.fillStyle='#3a7036';b.beginPath();b.arc(x-4,y-4,9,0,7);b.fill()}}
-function drawRiver(tm){const lvl=RIVER+flood()*30;const g=ctx.createLinearGradient(0,0,0,lvl);g.addColorStop(0,'#4a3a26');g.addColorStop(1,'#7a6040');ctx.fillStyle=g;ctx.fillRect(0,0,W,lvl);
- ctx.strokeStyle='rgba(220,200,160,.35)';ctx.lineWidth=2;for(let r=0;r<4;r++){ctx.beginPath();for(let x=0;x<=W;x+=20){const y=14+r*20+Math.sin(x/50+tm*(1.2+r*.3))*4;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}}
+const bg=document.createElement('canvas');bg.width=WW;bg.height=WH;
+{const b=bg.getContext('2d');b.fillStyle='#3f7a3a';b.fillRect(0,0,WW,WH);rnd=7;
+ for(let i=0;i<10000;i++){b.fillStyle=['#46853f','#386d34','#4d8e44','#335f30'][i%4];b.fillRect(R()*WW,R()*WH,3,3+R()*4)}
+ const path=(x,y,w,h)=>{b.fillStyle='#8a6b47';b.fillRect(x,y,w,h);b.fillStyle='#6f5639';for(let i=0;i<w*h/250;i++)b.fillRect(x+R()*w,y+R()*h,3,2)};
+ path(935,780,50,WH-780);path(0,1130,WW,28);path(200,600,1500,26);path(560,480,26,140);path(1485,530,26,90);path(420,600,26,190);path(1265,600,26,190);path(1690,600,26,290);path(180,550,26,60);
+ b.fillStyle='#5e4a2f';b.fillRect(0,RIVER,WW,22);for(let i=0;i<1200;i++){b.fillStyle=R()<.5?'#4f3e27':'#6e5838';b.fillRect(R()*WW,RIVER+R()*22,4,3)}
+ for(let i=0;i<60;i++){const x=30+R()*(WW-60),y=180+R()*(WH-220);if(BUILD.some(q=>x>q.x-40&&x<q.x+q.w+40&&y>q.y-90&&y<q.y+q.h+40))continue;b.fillStyle='#2b5a2a';b.beginPath();b.arc(x,y,14+R()*8,0,7);b.fill();b.fillStyle='#3a7036';b.beginPath();b.arc(x-4,y-4,9,0,7);b.fill()}}
+function drawRiver(tm){const lvl=RIVER+flood()*30;const g=ctx.createLinearGradient(0,0,0,lvl);g.addColorStop(0,'#4a3a26');g.addColorStop(1,'#7a6040');ctx.fillStyle=g;ctx.fillRect(cam.x,0,W,lvl);
+ ctx.strokeStyle='rgba(220,200,160,.35)';ctx.lineWidth=2;for(let r=0;r<4;r++){ctx.beginPath();for(let x=Math.floor(cam.x/20)*20;x<=cam.x+W+20;x+=20){const y=16+r*22+Math.sin(x/50+tm*(1.2+r*.3))*4;x===Math.floor(cam.x/20)*20?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()}}
 function drawBuilding(b,night){const {x,y,w,h}=b;
  ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x+6,y+8,w,h);
  if(b.church){ctx.fillStyle='#8d8a84';ctx.fillRect(x,y+30,w,h-30);ctx.fillStyle='#6a6760';ctx.fillRect(x,y+30,w,8);
   ctx.fillStyle='#5a4d48';ctx.beginPath();ctx.moveTo(x-8,y+34);ctx.lineTo(x+w/2,y+4);ctx.lineTo(x+w+8,y+34);ctx.fill();
   ctx.fillStyle='#9d9a93';ctx.fillRect(x+w/2-22,y-40,44,80);ctx.fillStyle='#4a3f3a';ctx.beginPath();ctx.moveTo(x+w/2-28,y-38);ctx.lineTo(x+w/2,y-74);ctx.lineTo(x+w/2+28,y-38);ctx.fill();
   ctx.fillStyle='#e8b93a';ctx.beginPath();ctx.arc(x+w/2,y-14,9,Math.PI,0);ctx.lineTo(x+w/2+11,y-6);ctx.lineTo(x+w/2-11,y-6);ctx.fill();
-  ctx.fillStyle=night?'#ffd36b':'#3d4f6a';for(const ox of[22,w-36])ctx.fillRect(x+ox,y+52,14,26);
+  ctx.fillStyle=night?'#ffd36b':'#3d4f6a';for(const ox of[24,w-38])ctx.fillRect(x+ox,y+56,14,30);
   ctx.fillStyle='#4a2f1d';ctx.beginPath();ctx.moveTo(x+w/2-16,y+h);ctx.lineTo(x+w/2-16,y+h-30);ctx.arc(x+w/2,y+h-30,16,Math.PI,0);ctx.lineTo(x+w/2+16,y+h);ctx.fill();
- }else{ctx.fillStyle='#efe3c4';ctx.fillRect(x,y+26,w,h-26);ctx.strokeStyle='#3a2716';ctx.lineWidth=4;ctx.strokeRect(x+2,y+28,w-4,h-30);
-  ctx.beginPath();ctx.moveTo(x+w/3,y+28);ctx.lineTo(x+w/3,y+h);ctx.moveTo(x+2*w/3,y+28);ctx.lineTo(x+2*w/3,y+h);ctx.moveTo(x,y+28);ctx.lineTo(x+w/3,y+h);ctx.stroke();
+ }else{ctx.fillStyle=b.smithy?'#a49d92':'#efe3c4';ctx.fillRect(x,y+26,w,h-26);ctx.strokeStyle='#3a2716';ctx.lineWidth=4;ctx.strokeRect(x+2,y+28,w-4,h-30);
+  if(!b.smithy){ctx.beginPath();ctx.moveTo(x+w/3,y+28);ctx.lineTo(x+w/3,y+h);ctx.moveTo(x+2*w/3,y+28);ctx.lineTo(x+2*w/3,y+h);ctx.moveTo(x,y+28);ctx.lineTo(x+w/3,y+h);ctx.stroke()}
   ctx.fillStyle=b.roof;ctx.beginPath();ctx.moveTo(x-8,y+30);ctx.lineTo(x+12,y);ctx.lineTo(x+w-12,y);ctx.lineTo(x+w+8,y+30);ctx.fill();
   ctx.fillStyle='rgba(0,0,0,.18)';for(let i=0;i<5;i++)ctx.fillRect(x+8+i*(w-16)/5,y+4,2,24);
-  ctx.fillStyle=night?'#ffd36b':'#3d4f6a';ctx.fillRect(x+2*w/3+8,y+40,18,16);ctx.fillStyle='#4a2f1d';ctx.fillRect(x+w/3+8,y+h-30,18,30)}
+  if(b.smithy){ctx.fillStyle='#5a5a62';ctx.fillRect(x+w-30,y-22,16,30);ctx.fillStyle='#ff9a3d';ctx.fillRect(x+16,y+h-34,34,24);ctx.fillStyle='#ffd36b';ctx.fillRect(x+22,y+h-28,22,14)}
+  else{ctx.fillStyle=night?'#ffd36b':'#3d4f6a';ctx.fillRect(x+2*w/3+8,y+40,18,16)}
+  ctx.fillStyle='#4a2f1d';ctx.fillRect(x+w/3+8+(b.smithy?20:0),y+h-30,18,30)}
  const lost=1-b.hp/b.max;if(lost>0){ctx.fillStyle='rgba(110,140,170,.55)';ctx.beginPath();ctx.ellipse(x+w/2,y+h+4,w/2+lost*30,8+lost*16,0,0,7);ctx.fill()}
- if(G.phase==='night'||lost>0){const bw=w-20;ctx.fillStyle='#0008';ctx.fillRect(x+10,y+h+10,bw,7);ctx.fillStyle=b.hp/b.max>.5?'#4be08a':b.hp/b.max>.2?'#ffc83d':'#ff7a6a';ctx.fillRect(x+10,y+h+10,bw*b.hp/b.max,7)}}
+ if(G.phase!=='day'||lost>0){const bw=w-20;ctx.fillStyle='#0008';ctx.fillRect(x+10,y+h+10,bw,7);ctx.fillStyle=b.hp/b.max>.5?'#4be08a':b.hp/b.max>.2?'#ffc83d':'#ff7a6a';ctx.fillRect(x+10,y+h+10,bw*b.hp/b.max,7)}}
 function person(x,y,c,hood,t,face){ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+16,12,5,0,0,7);ctx.fill();
  const s=Math.sin(t)*2;ctx.fillStyle='#3a2a1a';ctx.fillRect(x-7,y+6+s,5,10);ctx.fillRect(x+2,y+6-s,5,10);
  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-12,y+10);ctx.lineTo(x-9,y-8);ctx.lineTo(x+9,y-8);ctx.lineTo(x+12,y+10);ctx.fill();
@@ -343,57 +391,75 @@ function person(x,y,c,hood,t,face){ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath(
  ctx.fillStyle='#222';const fx=face?face.x*3:0;ctx.fillRect(x-4+fx,y-17,2,3);ctx.fillRect(x+2+fx,y-17,2,3)}
 function drawPlayer(tm){const p=G.p;person(p.x,p.y,'#2f6fd1','#20356b',p.walk,G.face);
  const lx=p.x+G.face.x*14,ly=p.y-2+G.face.y*8;ctx.strokeStyle='#333';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x+G.face.x*8,p.y-4);ctx.lineTo(lx,ly-6);ctx.stroke();
- ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(lx,ly,5+Math.sin(tm*6)*.6,0,7);ctx.fill();
+ const lv=L().power+L().rate+L().range+L().multi;ctx.fillStyle=lanternCol();ctx.beginPath();ctx.arc(lx,ly,5+lv*.35+Math.sin(tm*6)*.6,0,7);ctx.fill();
  if(G.triple>0){ctx.strokeStyle='#ffc83d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y-4,24,0,7);ctx.stroke()}
  if(G.soggy>0){ctx.fillStyle='#9fc8ff';ctx.font='800 13px Nunito';ctx.textAlign='center';ctx.fillText('soggy!',p.x,p.y-34)}}
-function drawSprite(s,tm){const w=Math.sin(s.wob)*2;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(s.x,s.y+12,14,5,0,0,7);ctx.fill();
- ctx.fillStyle='#5b3f2b';ctx.beginPath();ctx.moveTo(s.x-16,s.y+10);ctx.quadraticCurveTo(s.x-18-w,s.y-18,s.x,s.y-20+w);ctx.quadraticCurveTo(s.x+18+w,s.y-18,s.x+16,s.y+10);
- for(let i=0;i<4;i++)ctx.quadraticCurveTo(s.x+12-i*8,s.y+16,s.x+8-i*8,s.y+10);ctx.fill();
- ctx.fillStyle='#7a5a3c';ctx.beginPath();ctx.arc(s.x-5,s.y-10,5,0,7);ctx.fill();
- if(s.hp>1){ctx.fillStyle='#3d2a1c';ctx.fillRect(s.x-10,s.y-2,20,4)}}
-function drawEyes(s){ctx.fillStyle='#7dfff0';ctx.shadowColor='#7dfff0';ctx.shadowBlur=G.calm?4:10;ctx.beginPath();ctx.arc(s.x-6,s.y-6,3.5,0,7);ctx.arc(s.x+6,s.y-6,3.5,0,7);ctx.fill();ctx.shadowBlur=0}
+const GCOL=[['#5b3f2b','#7a5a3c'],['#4a3550','#6a4a72'],['#3a2240','#5a3466']];
+const ECOL=['#7dfff0','#ffe27a','#ff8ad8'];
+function drawSprite(s){const w=Math.sin(s.wob)*2,k=s.r/15,[c1,c2]=GCOL[s.tier];ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(s.x,s.y+12*k,14*k,5*k,0,0,7);ctx.fill();
+ ctx.fillStyle=c1;ctx.beginPath();ctx.moveTo(s.x-16*k,s.y+10*k);ctx.quadraticCurveTo(s.x-(18+w)*k,s.y-18*k,s.x,s.y-(20-w)*k);ctx.quadraticCurveTo(s.x+(18+w)*k,s.y-18*k,s.x+16*k,s.y+10*k);
+ for(let i=0;i<4;i++)ctx.quadraticCurveTo(s.x+(12-i*8)*k,s.y+16*k,s.x+(8-i*8)*k,s.y+10*k);ctx.fill();
+ ctx.fillStyle=c2;ctx.beginPath();ctx.arc(s.x-5*k,s.y-10*k,5*k,0,7);ctx.fill();
+ if(s.tier>=1){ctx.fillStyle=c2;for(const sx of[-1,1]){ctx.beginPath();ctx.moveTo(s.x+sx*8*k,s.y-15*k);ctx.lineTo(s.x+sx*13*k,s.y-(s.tier===2?30:25)*k);ctx.lineTo(s.x+sx*3*k,s.y-18*k);ctx.fill()}}
+ if(s.max>1&&s.hp<s.max){const bw=26*k;ctx.fillStyle='#0009';ctx.fillRect(s.x-bw/2,s.y-28*k-8,bw,5);ctx.fillStyle=ECOL[s.tier];ctx.fillRect(s.x-bw/2,s.y-28*k-8,bw*s.hp/s.max,5)}}
+function drawEyes(s){const k=s.r/15;ctx.fillStyle=ECOL[s.tier];ctx.shadowColor=ECOL[s.tier];ctx.shadowBlur=G.calm?4:10;ctx.beginPath();ctx.arc(s.x-6*k,s.y-6*k,3.5*k,0,7);ctx.arc(s.x+6*k,s.y-6*k,3.5*k,0,7);ctx.fill();ctx.shadowBlur=0}
 function drawWall(w){const x=w.cx*CELL,y=w.cy*CELL;ctx.fillStyle='#9a6a3a';ctx.fillRect(x+1,y+1,CELL-2,CELL-2);ctx.fillStyle='#7a5028';for(let i=0;i<3;i++)ctx.fillRect(x+1,y+12+i*12,CELL-2,2);
  ctx.fillStyle='#5a3a1c';ctx.fillRect(x+4,y+4,3,3);ctx.fillRect(x+CELL-7,y+4,3,3);ctx.strokeStyle='#4a2f16';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,CELL-2,CELL-2);
  if(w.hp<w.max){ctx.fillStyle='#0008';ctx.fillRect(x+4,y-6,CELL-8,5);ctx.fillStyle='#ffc83d';ctx.fillRect(x+4,y-6,(CELL-8)*w.hp/w.max,5)}}
 function drawChest(c,tm){const b=Math.sin(tm*3+c.x)*2;const x=c.x,y=c.y+b;ctx.fillStyle='rgba(255,200,61,.25)';ctx.beginPath();ctx.arc(x,y,26,0,7);ctx.fill();
  ctx.fillStyle='#8a5a1c';ctx.fillRect(x-16,y-8,32,20);ctx.fillStyle='#ffc83d';ctx.fillRect(x-17,y-14,34,9);ctx.fillRect(x-3,y-6,6,8);ctx.strokeStyle='#5a3a0c';ctx.lineWidth=2;ctx.strokeRect(x-16,y-14,32,26)}
-function drawBell(tm){const x=480,y=478;ctx.fillStyle='rgba(255,200,61,.2)';ctx.beginPath();ctx.arc(x,y,20+Math.sin(tm*3)*3,0,7);ctx.fill();ctx.fillStyle='#e8b93a';ctx.beginPath();ctx.arc(x,y-2,8,Math.PI,0);ctx.lineTo(x+10,y+6);ctx.lineTo(x-10,y+6);ctx.fill();ctx.fillStyle='#8a6a1a';ctx.beginPath();ctx.arc(x,y+7,2.5,0,7);ctx.fill()}
+function drawBell(tm){const {x,y}=BELL;ctx.fillStyle='rgba(255,200,61,.2)';ctx.beginPath();ctx.arc(x,y,20+Math.sin(tm*3)*3,0,7);ctx.fill();ctx.fillStyle='#e8b93a';ctx.beginPath();ctx.arc(x,y-2,8,Math.PI,0);ctx.lineTo(x+10,y+6);ctx.lineTo(x-10,y+6);ctx.fill();ctx.fillStyle='#8a6a1a';ctx.beginPath();ctx.arc(x,y+7,2.5,0,7);ctx.fill()}
+function drawForge(tm){const {x,y}=FORGE;ctx.fillStyle='rgba(164,107,255,.25)';ctx.beginPath();ctx.arc(x,y,22+Math.sin(tm*3)*3,0,7);ctx.fill();ctx.fillStyle='#3a3a44';ctx.beginPath();ctx.moveTo(x-16,y-4);ctx.lineTo(x+16,y-4);ctx.lineTo(x+10,y+2);ctx.lineTo(x-10,y+2);ctx.fill();ctx.fillRect(x-5,y+2,10,8);ctx.fillRect(x-10,y+10,20,4);ctx.fillStyle=lanternCol();ctx.beginPath();ctx.arc(x,y-12,5,0,7);ctx.fill()}
 const dk=document.createElement('canvas');dk.width=W;dk.height=H;const dc=dk.getContext('2d');
-function light(x,y,r,a=1){const g=dc.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');dc.fillStyle=g;dc.beginPath();dc.arc(x,y,r,0,7);dc.fill()}
+function light(x,y,r,a=1){x-=cam.x;y-=cam.y;if(x<-r||x>W+r||y<-r||y>H+r)return;const g=dc.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');dc.fillStyle=g;dc.beginPath();dc.arc(x,y,r,0,7);dc.fill()}
 let rain=Array.from({length:140},()=>({x:Math.random()*W,y:Math.random()*H,s:400+Math.random()*300}));
+const vis=(x,y,m=80)=>x>cam.x-m&&x<cam.x+W+m&&y>cam.y-m&&y<cam.y+H+m;
 function draw(tm,dt){const night=G.phase!=='day';
- ctx.drawImage(bg,0,0);drawRiver(tm);
- for(const pl of G.piles)if(!pl.got){ctx.fillStyle='#6b4423';for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(pl.x-8+i*8,pl.y-(i===1?8:0),10,6,0,0,7);ctx.fill()}ctx.fillStyle='#c08a4a';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(pl.x-14+i*8+10,pl.y-(i===1?8:0),4,0,7);ctx.fill()}}
- const items=[...G.bld.map(b=>({y:b.y+b.h,f:()=>drawBuilding(b,night)})),...[...G.walls.values()].map(w=>({y:w.cy*CELL+CELL,f:()=>drawWall(w)})),
-  ...G.sprites.map(s=>({y:s.y+10,f:()=>drawSprite(s,tm)})),{y:G.p.y+14,f:()=>drawPlayer(tm)},
+ ctx.save();ctx.translate(-cam.x,-cam.y);
+ ctx.drawImage(bg,cam.x,cam.y,W,H,cam.x,cam.y,W,H);drawRiver(tm);
+ for(const pl of G.piles)if(!pl.got&&vis(pl.x,pl.y)){ctx.fillStyle='#6b4423';for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(pl.x-8+i*8,pl.y-(i===1?8:0),10,6,0,0,7);ctx.fill()}ctx.fillStyle='#c08a4a';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(pl.x-4+i*8,pl.y-(i===1?8:0),4,0,7);ctx.fill()}}
+ if(G.phase==='day'){drawBell(tm);drawForge(tm)}
+ const items=[...G.bld.filter(b=>vis(b.x+b.w/2,b.y+b.h/2,200)).map(b=>({y:b.y+b.h,f:()=>drawBuilding(b,night)})),...[...G.walls.values()].filter(w=>vis(w.cx*CELL,w.cy*CELL)).map(w=>({y:w.cy*CELL+CELL,f:()=>drawWall(w)})),
+  ...G.sprites.filter(s=>vis(s.x,s.y)).map(s=>({y:s.y+10,f:()=>drawSprite(s)})),{y:G.p.y+14,f:()=>drawPlayer(tm)},
   ...(G.phase==='day'?G.npcs.map(n=>({y:n.y+14,f:()=>{person(n.x,n.y+Math.sin(tm*2+n.bob),n.c,n.role==='nun'||n.role==='monk'||n.role==='priest'?'#1a1a22':'#6b4a2a',0,null);
     if(!n.read){ctx.fillStyle='#ffc83d';ctx.beginPath();ctx.arc(n.x,n.y-46+Math.sin(tm*3)*3,11,0,7);ctx.fill();ctx.fillStyle='#2a1a00';ctx.font='400 18px "Lilita One"';ctx.textAlign='center';ctx.fillText('!',n.x,n.y-40+Math.sin(tm*3)*3)}}})):[]),
   ...G.chests.filter(c=>!c.open).map(c=>({y:c.y+12,f:()=>drawChest(c,tm)}))];
- if(G.phase==='day')drawBell(tm);
  items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
- for(const b of G.bolts){ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(b.x,b.y,5,0,7);ctx.fill();ctx.strokeStyle='rgba(255,226,122,.6)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*.03,b.y-b.vy*.03);ctx.stroke()}
- if(G.build&&G.phase!=='menu'){const g=ghostCell();const ok=canBuild(g.cx,g.cy)&&G.wood>=10;ctx.fillStyle=ok?'rgba(90,170,255,.35)':'rgba(255,120,120,.3)';ctx.strokeStyle=ok?'#8fd0ff':'#ff9a9a';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.fillRect(g.cx*CELL,g.cy*CELL,CELL,CELL);ctx.strokeRect(g.cx*CELL+1,g.cy*CELL+1,CELL-2,CELL-2);ctx.setLineDash([])}
- // night darkness with lantern light
- const dark=night?(G.calm?.5:.64):(G.phase==='day'?.12:0);
- if(dark>0){dc.globalCompositeOperation='source-over';dc.clearRect(0,0,W,H);dc.fillStyle=night?`rgba(10,12,48,${dark})`:`rgba(255,140,60,${dark})`;dc.fillRect(0,0,W,H);
-  if(night){dc.globalCompositeOperation='destination-out';light(G.p.x,G.p.y,190);for(const c of G.chests)if(!c.open)light(c.x,c.y,80);for(const b of G.bld){light(b.x+b.w/2,b.y+b.h/2,b.church?110:80,.7)}for(const bl of G.bolts)light(bl.x,bl.y,50,.8)}
-  ctx.drawImage(dk,0,0)}
- if(night)for(const s of G.sprites)drawEyes(s);
- if(night){ctx.strokeStyle='rgba(170,190,255,.35)';ctx.lineWidth=1.5;ctx.beginPath();const n=G.calm?60:140;for(let i=0;i<n;i++){const r=rain[i];r.y+=r.s*dt;r.x-=r.s*dt*.15;if(r.y>H){r.y=-10;r.x=Math.random()*W*1.1}ctx.moveTo(r.x,r.y);ctx.lineTo(r.x+3,r.y-14)}ctx.stroke()}
+ const bc=lanternCol();for(const b of G.bolts){ctx.fillStyle='#fff8d8';ctx.beginPath();ctx.arc(b.x,b.y,4+b.dmg,0,7);ctx.fill();ctx.strokeStyle=bc;ctx.globalAlpha=.7;ctx.lineWidth=3+b.dmg;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*.03,b.y-b.vy*.03);ctx.stroke();ctx.globalAlpha=1}
+ if(G.build&&G.phase!=='menu'){const g=ghostCell(),st=ghostState(g);const ok=st==='ok'||st==='repair';ctx.fillStyle=st==='repair'?'rgba(75,224,138,.35)':ok?'rgba(90,170,255,.35)':'rgba(255,120,120,.3)';ctx.strokeStyle=st==='repair'?'#4be08a':ok?'#8fd0ff':'#ff9a9a';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.fillRect(g.cx*CELL,g.cy*CELL,CELL,CELL);ctx.strokeRect(g.cx*CELL+1,g.cy*CELL+1,CELL-2,CELL-2);ctx.setLineDash([])}
+ ctx.restore();
+ const dark=night?(G.calm?.5:.64):.12;
+ dc.globalCompositeOperation='source-over';dc.clearRect(0,0,W,H);dc.fillStyle=night?`rgba(10,12,48,${dark})`:`rgba(255,140,60,${dark})`;dc.fillRect(0,0,W,H);
+ if(night){dc.globalCompositeOperation='destination-out';light(G.p.x,G.p.y,lantern.light());for(const c of G.chests)if(!c.open)light(c.x,c.y,80);for(const b of G.bld)light(b.x+b.w/2,b.y+b.h/2,b.church?110:80,.7);for(const bl of G.bolts)light(bl.x,bl.y,50,.8)}
+ ctx.drawImage(dk,0,0,W,H);
+ ctx.save();ctx.translate(-cam.x,-cam.y);
+ if(night)for(const s of G.sprites)if(vis(s.x,s.y))drawEyes(s);
  for(const q of G.parts){ctx.fillStyle=q.c;ctx.globalAlpha=Math.min(1,q.life*2);ctx.fillRect(q.x-2,q.y-2,4,4)}ctx.globalAlpha=1;
  ctx.textAlign='center';ctx.font='800 16px Nunito';for(const q of G.pops){ctx.globalAlpha=Math.min(1,q.life);ctx.lineWidth=4;ctx.strokeStyle='#0a0c30';ctx.strokeText(q.t,q.x,q.y);ctx.fillStyle=q.c;ctx.fillText(q.t,q.x,q.y)}ctx.globalAlpha=1;
- const t=nearThing();if(t&&G.phase!=='menu'){ctx.font='800 14px Nunito';const label=t.kind==='npc'?`${t.who} the ${t.role}`:t.kind==='bell'?'Church bell':'Loot chest';const tw=ctx.measureText(label).width+16;ctx.fillStyle='#0a0c30dd';ctx.fillRect(t.x-tw/2,t.y+22,tw,22);ctx.fillStyle='#ffc83d';ctx.fillText(label,t.x,t.y+38)}
+ const t=nearThing();if(t&&G.phase!=='menu'){ctx.font='800 14px Nunito';const label=t.kind==='npc'?`${t.who} the ${t.role}`:t.kind==='bell'?'Church bell':t.kind==='forge'?'Lantern workshop':'Loot chest';const tw=ctx.measureText(label).width+16;ctx.fillStyle='#0a0c30dd';ctx.fillRect(t.x-tw/2,t.y+22,tw,22);ctx.fillStyle='#ffc83d';ctx.fillText(label,t.x,t.y+38)}
+ ctx.restore();
+ if(night){ctx.strokeStyle='rgba(170,190,255,.35)';ctx.lineWidth=1.5;ctx.beginPath();const n=G.calm?60:140;for(let i=0;i<n;i++){const r=rain[i];r.y+=r.s*dt;r.x-=r.s*dt*.15;if(r.y>H){r.y=-10;r.x=Math.random()*W*1.1}ctx.moveTo(r.x,r.y);ctx.lineTo(r.x+3,r.y-14)}ctx.stroke()}
  if(G.phase!=='menu')hud()}
 function pill(x,y,w,txt,col){ctx.fillStyle='#0a0c30d9';ctx.beginPath();ctx.roundRect(x,y,w,34,10);ctx.fill();ctx.fillStyle=col;ctx.textAlign='left';ctx.font='800 17px Nunito';ctx.fillText(txt,x+12,y+23)}
+function minimap(){const mw2=176,mh=110,x0=W-mw2-10,y0=52,sx=mw2/WW,sy=mh/WH;ctx.fillStyle='#0a0c30e6';ctx.beginPath();ctx.roundRect(x0-4,y0-4,mw2+8,mh+8,10);ctx.fill();
+ ctx.fillStyle='#2c5a2c';ctx.fillRect(x0,y0,mw2,mh);ctx.fillStyle='#6a5236';ctx.fillRect(x0,y0,mw2,RIVER*sy);
+ ctx.fillStyle='#c9c2b0';for(const b of G.bld)ctx.fillRect(x0+b.x*sx,y0+b.y*sy,Math.max(3,b.w*sx),Math.max(3,b.h*sy));
+ ctx.fillStyle='#b07a3a';for(const w of G.walls.values())ctx.fillRect(x0+w.cx*CELL*sx,y0+w.cy*CELL*sy,2.5,2.5);
+ const dot=(x,y,c,r)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x0+x*sx,y0+y*sy,r,0,7);ctx.fill()};
+ for(const s of G.sprites)dot(s.x,s.y,ECOL[s.tier],2);
+ if(G.phase==='day'){for(const n of G.npcs)if(!n.read)dot(n.x,n.y,'#ffc83d',3.5);dot(FORGE.x,FORGE.y,'#d29bff',3.5);dot(BELL.x,BELL.y,'#ffe27a',3)}
+ for(const c of G.chests)if(!c.open)dot(c.x,c.y,'#ffc83d',4);
+ ctx.strokeStyle='#fff8';ctx.lineWidth=1;ctx.strokeRect(x0+cam.x*sx,y0+cam.y*sy,W*sx,H*sy);dot(G.p.x,G.p.y,'#fff',3.5)}
 function hud(){ctx.save();
- pill(10,10,128,'Wood: '+G.wood,'#ffc83d');
+ pill(10,10,128,'Wood: '+G.wood,'#ffc83d');pill(10,50,128,'Sparks: '+G.sparks,'#d29bff');
  if(G.phase!=='day'){const f=flood();ctx.fillStyle='#0a0c30d9';ctx.beginPath();ctx.roundRect(146,10,200,34,10);ctx.fill();ctx.fillStyle='#9fc8ff';ctx.font='800 14px Nunito';ctx.textAlign='left';ctx.fillText('Flood',156,32);ctx.fillStyle='#2a2f6a';ctx.fillRect(204,20,132,14);ctx.fillStyle=f<.5?'#5aa0ff':f<.8?'#ffc83d':'#ff7a6a';ctx.fillRect(204,20,132*Math.min(1,f),14);
-  // sunrise track
-  const p=Math.min(1,G.t/G.dur);ctx.fillStyle='#0a0c30d9';ctx.beginPath();ctx.roundRect(W-250,10,240,34,10);ctx.fill();ctx.fillStyle='#2a2f6a';ctx.fillRect(W-240,22,180,10);ctx.fillStyle='#a46bff';ctx.fillRect(W-240,22,180*p,10);
-  ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(W-240+180*p,27,7,0,7);ctx.fill();ctx.fillStyle='#ffc83d';ctx.font='800 13px Nunito';ctx.fillText('Dawn',W-52,32);
-  if(G.chests.some(c=>!c.open)){pill(354,10,150,'Chest waiting!','#ffc83d')}}
- else{pill(146,10,214,`Night ${G.n+1}: Day time`,'#fff');const r=G.npcs.filter(n=>n.read).length;pill(W-170,10,160,`News heard: ${r}/3`,r===3?'#4be08a':'#fff')}
+  pill(146,50,200,'Gloop level '+(tier()+1)+' of 3',ECOL[tier()]);
+  const p=prog();ctx.fillStyle='#0a0c30d9';ctx.beginPath();ctx.roundRect(W-250,10,240,34,10);ctx.fill();ctx.fillStyle='#2a2f6a';ctx.fillRect(W-240,22,180,10);ctx.fillStyle='#a46bff';ctx.fillRect(W-240,22,180*p,10);
+  ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(W-240+180*p,27,7,0,7);ctx.fill();ctx.fillStyle='#ffc83d';ctx.font='800 13px Nunito';ctx.fillText('Dawn',W-52,32)}
+ else{pill(146,10,214,`Night ${G.n+1}: Day time`,'#fff');const r=G.npcs.filter(n=>n.read).length;pill(W-196,10,186,`News heard: ${r}/3`,r===3?'#4be08a':'#fff')}
+ minimap();
  if(G.build)pill(W/2-80,H-90,160,'BUILD MODE','#8fd0ff');
+ if(G.banner){ctx.font='400 24px "Lilita One"';const tw=ctx.measureText(G.banner.t).width+36;ctx.globalAlpha=Math.min(1,G.banner.life*2);ctx.fillStyle='#0a0c30ee';ctx.beginPath();ctx.roundRect(W/2-tw/2,104,tw,46,12);ctx.fill();ctx.fillStyle='#ffc83d';ctx.textAlign='center';ctx.fillText(G.banner.t,W/2,136);ctx.globalAlpha=1}
  ctx.font='700 16px Nunito';const tw=Math.min(W-20,ctx.measureText(G.hint).width+28);ctx.fillStyle='#0a0c30e6';ctx.beginPath();ctx.roundRect(W/2-tw/2,H-46,tw,34,10);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(G.hint,W/2,H-23);
  ctx.restore()}
 
@@ -405,7 +471,7 @@ function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;const tm=ts/
 function demo(dt){for(const s of G.sprites){s.wob+=dt*3}}
 
 /* ---------- overlays ---------- */
-function show(html,esc,clear){ov.innerHTML=`<div class="card" role="dialog" aria-modal="true">${html}</div>`;ov.hidden=false;ov.className='ov'+(clear?' clear':'');ov.dataset.esc=esc||'';const f=ov.querySelector('button');f&&f.focus({preventScroll:true});ov.scrollTop=0}
+function show(html,esc,clear){ov.innerHTML=`<div class="card" role="dialog" aria-modal="true">${html}</div>`;ov.hidden=false;ov.className='ov'+(clear?' clear':'');ov.dataset.esc=esc||'';const f=ov.querySelector('button:not([disabled])');f&&f.focus({preventScroll:true});ov.scrollTop=0}
 function hide(){ov.hidden=true;ov.innerHTML=''}
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b){const fn=ACT[b.dataset.do];fn&&fn(b.dataset.arg,b)}});
 const ACT={};
@@ -415,47 +481,63 @@ const starStr=n=>'★'.repeat(n)+`<i>${'★'.repeat(3-n)}</i>`;
 function title(){
  G=newDemo();
  show(`<h2>Flood Night: Wellington 1500</h2>
- <p>It's 1500. The river is rising and the <b>Gloops</b> (mud creatures) crawl out at night. By day you can hear the village news and collect wood. By night you can build walls and zap Gloops until dawn.</p>
+ <p>It's 1500. The river is rising and the <b>Gloops</b> (mud creatures) crawl out at night. By day you can hear the village news, collect wood and upgrade your lantern. By night you can build walls and zap Gloops until dawn.</p>
  <p class="muted">Loot chests have history questions inside. Wrong answers never lose you anything. You just see the right answer.</p>
  <h3>How do you want to play?</h3>
  <div class="row"><button class="big" data-do="mode" data-arg="calm">Calm mode</button><button class="big alt" data-do="mode" data-arg="action">Action mode</button></div>
- <p class="muted" style="font-size:15px;margin-top:10px">Calm: slower Gloops, softer screen, less rain. Action: faster and darker. You can switch at any time with the button at the top.</p>`,null,true)}
+ <p class="muted" style="font-size:15px;margin-top:10px">Calm: slower Gloops, softer screen, less rain. Action: faster and darker. In both, Gloops get stronger as each night goes on. You can switch at any time with the button at the top.</p>`,null,true)}
 ACT.mode=a=>{save.calm=a==='calm';save.chosen=true;store();syncBar();nightMap()};
-function newDemo(){newGame(0);const g=G;g.phase='menu';g.p.x=480;g.p.y=250;g.face={x:.3,y:-1};
- [[7,4],[8,4],[9,4],[10,4],[11,4],[4,6],[5,6]].forEach(([cx,cy])=>g.walls.set(key(cx,cy),{cx,cy,hp:100,max:100}));g.walls.get('9,4').hp=45;
- [[300,160],[420,135],[560,140],[700,190],[150,200],[820,240]].forEach(([x,y],i)=>g.sprites.push({x,y,r:15,hp:i%2+1,wob:i,tg:g.bld[2]}));
- g.chests.push({x:640,y:330,open:false});g.bolts.push({x:430,y:200,vx:-300,vy:-300,life:9});g.bld[1].hp=26;return g}
+function newDemo(){const keep=save.camp;save.camp=newCamp();newGame(0);save.camp=keep;const g=G;g.phase='menu';g.wood=0;g.walls.clear();g.p.x=960;g.p.y=470;g.face={x:.3,y:-1};
+ [[21,9],[22,9],[23,9],[24,9],[25,9],[18,11],[19,11]].forEach(([cx,cy])=>g.walls.set(key(cx,cy),{cx,cy,hp:100,max:100}));g.walls.get('23,9').hp=45;
+ [[780,300,0],[900,270,1],[1040,280,0],[1180,330,2],[640,340,1],[1300,400,0]].forEach(([x,y,t],i)=>g.sprites.push({x,y,r:15+t*2,hp:2,max:2,tier:t,wob:i,tg:g.bld[4]}));
+ g.chests.push({x:1120,y:520,open:false});g.bolts.push({x:930,y:420,vx:-300,vy:-300,life:9,dmg:1});g.bld[2].hp=26;camC();return g}
 
-function nightMap(){if(G&&G.phase!=='menu')G=newDemo();
- const next=save.stars.findIndex(s=>s===0);
+function nightMap(){if(G&&G.phase!=='menu'){saveCamp();G=newDemo()}
+ const next=save.stars.findIndex(s=>s===0),c=camp();
  show(`<h2>Choose a night</h2><p>You can play any night, in any order. The green one is a good next step.</p>
+ <p class="muted">Your village: <b style="color:var(--gold)">${c.wood} wood</b>, <b style="color:var(--gold)">${c.walls.length} walls</b>, <b style="color:#d29bff">${c.sparks} sparks</b>. These carry on to the next night.</p>
  <div class="nights">${NIGHTS.map((n,i)=>`<button class="nc${i===next?' next':''}" data-do="play" data-arg="${i}"><span class="n">Night ${i+1}</span>${n.name}<br><span class="s">${starStr(save.stars[i])}</span></button>`).join('')}
  <button class="nc paper" data-do="paper"><span class="n">The Tudor Times</span>Make your own front page about the flood</button></div>
- <div class="row"><button class="big alt" data-do="controls">How to play</button><button class="big alt" data-do="journalBtn">Fact journal</button></div>`,null,true)}
-ACT.play=a=>{hide();newGame(+a);syncBar();dayIntro()};
-ACT.paper=()=>paper();ACT.journalBtn=()=>journal(nightMap);ACT.map=()=>nightMap();ACT.close=()=>hide();
+ <div class="row"><button class="big alt" data-do="shopMap">Lantern workshop</button><button class="big alt" data-do="controls">How to play</button><button class="big alt" data-do="journalBtn">Fact journal</button><button class="big alt" data-do="fresh">Start a fresh village</button></div>`,null,true)}
+ACT.play=a=>{if(G&&G.phase!=='menu')saveCamp();hide();newGame(+a);syncBar();dayIntro()};
+ACT.paper=()=>paper();ACT.journalBtn=()=>journal(nightMap);ACT.map=()=>nightMap();ACT.close=()=>hide();ACT.shopMap=()=>shop(nightMap);
+ACT.fresh=()=>show(`<h2>Start a fresh village?</h2><p>This clears your walls, wood, sparks and lantern upgrades. Your stars and journal stay.</p>
+ <div class="row"><button class="big alt" data-do="map">No, keep my village</button><button class="big" data-do="freshYes">Yes, start fresh</button></div>`);
+ACT.freshYes=()=>{save.camp=newCamp();store();nightMap()};
 ACT.controls=()=>show(`<h2>How to play</h2>
- <div class="keys"><span><kbd>W A S D</kbd> or arrows</span><span>Walk</span><span><kbd>E</kbd></span><span>Talk, open chests, ring the bell</span><span><kbd>Space</kbd></span><span>Zap the nearest Gloop (aims for you)</span><span>Mouse click</span><span>Zap where you click</span><span><kbd>B</kbd></span><span>Build mode on or off. Then Space or click places a wall (10 wood)</span><span><kbd>P</kbd></span><span>Pause any time</span><span><kbd>J</kbd></span><span>Fact journal</span></div>
+ <div class="keys"><span><kbd>W A S D</kbd> or arrows</span><span>Walk (the map scrolls with you)</span><span><kbd>E</kbd></span><span>Talk, open chests, ring the bell, use the forge</span><span><kbd>Space</kbd></span><span>Zap the nearest Gloop (aims for you)</span><span>Mouse click</span><span>Zap where you click</span><span><kbd>B</kbd></span><span>Build mode on or off. Space or click places a wall (10 wood) or repairs one (5 wood)</span><span><kbd>P</kbd></span><span>Pause any time</span><span><kbd>J</kbd></span><span>Fact journal</span></div>
  <p class="muted">On a tablet or phone, use the joystick and the Use, Build and Zap buttons under the game.</p>
- <p>Gloops walk to the houses. Walls block them, but they chew walls slowly. Each Gloop you zap gives 2 wood.</p>
+ <p>The little map in the corner shows villagers (gold), chests (gold), the forge (purple) and Gloops. Gloops walk to the houses. Walls block them, but they chew walls. You can walk through your own walls.</p>
+ <p>Gloops get stronger in 3 levels as the night goes on. Zapping them gives <b>sparks</b>. Spend sparks at the smithy's forge to upgrade your lantern. Walls, wood and upgrades stay for the next night.</p>
  <div class="row"><button class="big" data-do="map">Back</button></div>`);
 
-function dayIntro(){const n=NIGHTS[G.n];G.phase='day';
+function shop(back){window.__sback=back||hide;
+ const c=camp(),sp=G&&G.phase!=='menu'?G.sparks:c.sparks;
+ show(`<h2>Lantern workshop</h2><p>You have <b style="color:#d29bff">${sp} sparks</b>. Zap Gloops and answer chest questions to get more. Upgrades last forever.</p>
+ <div class="ups">${Object.entries(UPS).map(([k,u])=>{const lv=c.up[k],cost=u.costs[lv];return `<div class="up"><div class="upi" style="background:${u.c}"></div><div><b>${u.name}</b> <span class="pips">${[0,1,2].map(i=>`<i class="${i<lv?'on':''}" style="${i<lv?'background:'+u.c:''}"></i>`).join('')}</span><br><span class="muted">${u.desc}</span></div>
+ ${cost===undefined?'<span class="maxed">Max!</span>':`<button class="big ${sp>=cost?'':'alt'}" data-do="buy" data-arg="${k}" ${sp>=cost?'':'disabled'}>${cost} sparks</button>`}</div>`}).join('')}</div>
+ <div class="row"><button class="big alt" data-do="sback">Done</button></div>`,'__sback')}
+ACT.sback=()=>window.__sback();
+ACT.buy=k=>{const c=camp(),lv=c.up[k],cost=UPS[k].costs[lv];const inGame=G&&G.phase!=='menu';const sp=inGame?G.sparks:c.sparks;if(cost===undefined||sp<cost)return;
+ if(inGame){G.sparks-=cost;c.sparks=G.sparks}else c.sparks-=cost;c.up[k]++;store();sfx.up();shop(window.__sback)};
+
+function dayIntro(){const n=NIGHTS[G.n];G.phase='day';const walls=G.walls.size;
  show(`<h2>Night ${G.n+1}: ${n.name}</h2><p>It's daytime in Wellington. Nothing can hurt you in the day.</p>
- <p>Here's what you could do:</p><ul><li>Talk to the 3 villagers with a gold <b>!</b> to hear the news</li><li>Pick up wood piles (you have ${G.wood} wood)</li><li>Ring the <b>church bell</b> when you want the night to start</li></ul>
+ <p>You have <b>${G.wood} wood</b> and <b>${G.sparks} sparks</b>.${walls?` Your <b>${walls} walls</b> from before are still standing.`:''}</p>
+ <p>Here's what you could do:</p><ul><li>Talk to the 3 villagers with a gold <b>!</b> (gold dots on the little map)</li><li>Pick up wood piles and fix or build walls</li><li>Upgrade your lantern at the <b>smithy's forge</b> (purple dot)</li><li>Ring the <b>church bell</b> when you want the night to start</li></ul>
  <div class="row"><button class="big" data-do="close">Let's go</button></div>`)}
 function factCard(n){n.read=true;save.read[G.n+'-'+n.i]=1;store();sfx.pick();
  show(`<div class="npc"><div class="av" style="background:${n.c}"></div><div><h2 style="margin:0">${n.who}</h2><span class="muted">the ${n.role}</span></div></div>
  <p class="fact">${n.t}</p><p>Key word: <span class="word">${n.w}</span></p><p class="muted" style="font-size:15px">This is saved in your journal.</p>
  <div class="row"><button class="big" data-do="close">Got it</button></div>`,'__esc')}
 function bellAsk(){const left=G.npcs.filter(n=>!n.read).length;
- show(`<h2>Ring the bell?</h2><p>Ringing the bell starts the night. The Gloops will come out until dawn (about ${Math.round(G.dur/60*10)/10>1?'a minute and a bit':'a minute'}).</p>
+ show(`<h2>Ring the bell?</h2><p>Ringing the bell starts the night. The Gloops will come out until dawn (about a minute and a bit). They get stronger as the night goes on.</p>
  ${left?`<p class="muted">${left} villager${left>1?'s':''} still ${left>1?'have':'has'} news. Their news helps with the loot chest questions. Up to you!</p>`:''}
- <p>You have <b>${G.wood} wood</b>, enough for ${Math.floor(G.wood/10)} wall${Math.floor(G.wood/10)===1?'':'s'}.</p>
+ <p>You have <b>${G.wood} wood</b>, enough for ${Math.floor(G.wood/10)} new wall${Math.floor(G.wood/10)===1?'':'s'}, and <b>${G.walls.size} walls</b> up already.</p>
  <div class="row"><button class="big" data-do="startNight">Ring it</button><button class="big alt" data-do="close">Not yet</button></div>`,'__esc')}
-ACT.startNight=()=>{hide();sfx.bell();G.phase='night';G.t=0;G.spawnT=3;G.piles.forEach(p=>p.got=1);popup(480,300,'Night falls...','#c9b6ff')};
+ACT.startNight=()=>{hide();sfx.bell();G.phase='night';G.t=0;G.spawnT=2;G.lastTier=0;G.piles.forEach(p=>p.got=1);G.build=false;toggleBuild();toggleBuild();G.banner={t:'Night falls... defend Wellington!',life:3}};
 function openChest(c){c.open=true;sfx.chest();const q=G.qOrder[G.qi++%G.qOrder.length];ask(q,ok=>{
- G.asked++;if(ok){G.right++;G.wood+=30;G.triple=12;popup(G.p.x,G.p.y-40,'+30 wood, Triple Zap!','#ffc83d')}else{G.wood+=10;popup(G.p.x,G.p.y-40,'+10 wood','#ffc83d')}})}
+ G.asked++;if(ok){G.right++;G.wood+=30;G.sparks+=5;G.earned+=5;G.triple=12;popup(G.p.x,G.p.y-40,'+30 wood, +5 sparks, Triple Zap!','#ffc83d')}else{G.wood+=10;G.sparks+=2;G.earned+=2;popup(G.p.x,G.p.y-40,'+10 wood, +2 sparks','#ffc83d')}})}
 function ask(q,done,bonus){const opts=shuffle(q.a.map((t,i)=>({t,ok:i===0})));const fact=NIGHTS[G.n].facts[q.f];
  show(`<h2>${bonus?'Bonus chest':'Loot chest'}</h2><p style="font-size:21px;font-weight:800">${q.q}</p>
  <div id="opts">${opts.map((o,i)=>`<button class="choice" data-do="ans" data-arg="${i}">${o.t}</button>`).join('')}</div>
@@ -463,25 +545,28 @@ function ask(q,done,bonus){const opts=shuffle(q.a.map((t,i)=>({t,ok:i===0})));co
  ACT.hint=(a,b)=>{b.parentNode.innerHTML=`<p class="fact" style="font-size:18px;width:100%">${fact.who}: ${fact.t}</p>`};
  ACT.ans=a=>{const o=opts[+a];const bs=ov.querySelectorAll('.choice');bs.forEach((b,i)=>{b.disabled=true;b.dataset.do='';if(opts[i].ok)b.classList.add('right');else if(i===+a)b.classList.add('wrong')});
   $('#hintrow').remove();
-  if(o.ok){sfx.good();$('#after').innerHTML=`<p><span class="loot leg">Legendary loot</span> <b>Correct!</b> ${q.why}</p>${bonus?'':'<p>You got <b>+30 wood</b> and <b>Triple Zap</b> for 12 seconds.</p>'}<div class="row"><button class="big" data-do="close">Back to it</button></div>`}
-  else{sfx.soft();$('#after').innerHTML=`<p><span class="loot com">Loot</span> Not this time. The answer is in green: <b>${q.a[0]}</b>.</p><p>${q.why}</p>${bonus?'':'<p>You still got <b>+10 wood</b>.</p>'}<div class="row"><button class="big" data-do="close">Back to it</button></div>`}
+  if(o.ok){sfx.good();$('#after').innerHTML=`<p><span class="loot leg">Legendary loot</span> <b>Correct!</b> ${q.why}</p><p>You got ${bonus?'<b>+5 sparks</b>':'<b>+30 wood</b>, <b>+5 sparks</b> and <b>Triple Zap</b> for 12 seconds'}.</p><div class="row"><button class="big" data-do="close">Back to it</button></div>`}
+  else{sfx.soft();$('#after').innerHTML=`<p><span class="loot com">Loot</span> Not this time. The answer is in green: <b>${q.a[0]}</b>.</p><p>${q.why}</p><p>You still got ${bonus?'<b>+2 sparks</b>':'<b>+10 wood</b> and <b>+2 sparks</b>'}.</p><div class="row"><button class="big" data-do="close">Back to it</button></div>`}
   ov.querySelector('#after button').focus();done(o.ok)}}
 
-function endNight(survived){if(G.phase!=='night')return;G.phase='done';
+function endNight(survived){if(G.phase!=='night')return;G.phase='done';G._surv=survived;G.build=true;toggleBuild();
  const f=flood();const left=G.chests.filter(c=>!c.open).length+(G.chestTimes.length-G.cIdx);
  let st=survived?1:0;if(survived&&f<.5)st++;if(G.asked&&G.right===G.asked&&!left)st++;if(!survived&&G.right>0)st=1;
- save.stars[G.n]=Math.max(save.stars[G.n],st);store();sfx.good();
+ save.stars[G.n]=Math.max(save.stars[G.n],st);saveCamp();sfx.good();
  const pct=Math.round((1-f)*100);
  show(`<h2>${survived?'Dawn! You made it.':'The water got in this time'}</h2>
  <p class="stars">${starStr(st)}</p>
- <p>${survived?`The village is <b>${pct}% dry</b>.`:'The Gloops flooded the village. That happens! Walls near the river help a lot.'}</p>
- <p>Gloops zapped: <b>${G.zaps}</b> &nbsp; Questions right: <b>${G.right} of ${G.asked}</b></p>
+ <p>${survived?`The village is <b>${pct}% dry</b>.`:'The Gloops flooded the village. That happens! Walls near the river help a lot, and so do lantern upgrades.'}</p>
+ <p>Gloops zapped: <b>${G.zaps}</b> &nbsp; Sparks earned: <b>${G.earned}</b> &nbsp; Questions right: <b>${G.right} of ${G.asked}</b></p>
+ <p class="muted">Kept for next night: <b>${G.wood} wood</b>, <b>${G.walls.size} walls</b>, <b>${G.sparks} sparks</b>.</p>
  ${left?`<p class="muted">There ${left>1?'are':'is'} ${left} chest${left>1?'s':''} you didn't open. You could open ${left>1?'them':'it'} now for practice.</p><div class="row"><button class="big alt" data-do="bonus" data-arg="${left}">Open bonus chest</button></div>`:''}
  <div class="row">${G.n<4?`<button class="big" data-do="play" data-arg="${G.n+1}">Next night</button>`:`<button class="big" data-do="paper">Make my Tudor Times front page</button>`}
- <button class="big alt" data-do="play" data-arg="${G.n}">Play this night again</button><button class="big alt" data-do="map">All nights</button></div>`)}
-ACT.bonus=a=>{let n=+a;const go=()=>{const q=G.qOrder[G.qi++%G.qOrder.length];ask(q,ok=>{G.asked++;if(ok)G.right++;n--;
+ <button class="big alt" data-do="shopEnd">Lantern workshop</button><button class="big alt" data-do="play" data-arg="${G.n}">Play this night again</button><button class="big alt" data-do="map">All nights</button></div>`)}
+ACT.shopEnd=()=>shop(()=>{G.phase='night';endNight(G._surv)});
+function endNightAgain(){G.chests.forEach(c=>c.open=true);G.cIdx=G.chestTimes.length;endNight(flood()<1)}
+ACT.bonus=a=>{let n=+a;const go=()=>{const q=G.qOrder[G.qi++%G.qOrder.length];ask(q,ok=>{G.asked++;if(ok){G.right++;G.sparks+=5;G.earned+=5}else{G.sparks+=2;G.earned+=2}n--;
   const r=ov.querySelector('#after .row');r.innerHTML=n>0?`<button class="big" data-do="bonusNext">Next bonus chest</button><button class="big alt" data-do="results">Done</button>`:`<button class="big" data-do="results">Done</button>`},true)};
- ACT.bonusNext=go;ACT.results=()=>{G.phase='night';G.chests.forEach(c=>c.open=true);G.cIdx=G.chestTimes.length;endNight(flood()<1)};go()};
+ ACT.bonusNext=go;ACT.results=()=>{G.phase='night';endNightAgain()};go()};
 
 function pause(){if(!G||G.phase==='menu'||G.phase==='done')return;if(!ov.hidden)return;
  show(`<h2>Paused</h2><p>Take as long as you like. Nothing moves while this is open.</p>
