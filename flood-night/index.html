@@ -1,0 +1,561 @@
+<title>Flood Night Wellington</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a night-time survival game for a Year 7 history lesson, calm by default
+   IDEA a storm-night base defence set in Tudor Wellington, 1500: build by day, hold the flood by night
+   PICTURE the canvas village itself: river, timber houses, church, lantern light, mud Gloops
+   COLOUR storm indigo ground, lantern gold, river mud brown, loot purple accent
+   TYPE Lilita One display + Nunito text, IM Fell English for the Tudor Times
+   LAYOUT top bar, game stage filling the screen, touch pad under the stage on phones */
+:root{color-scheme:dark;--bg:#0d1030;--panel:#191d4a;--panel2:#232866;--ink:#f4f1ff;--soft:#b9b6e6;--gold:#ffc83d;--purple:#a46bff;--green:#4be08a;--mud:#7a5536;--edge:#3a3f8f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#bar{display:flex;align-items:center;gap:8px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));padding-top:calc(8px + env(safe-area-inset-top,0px));background:#080a22;border-bottom:2px solid var(--edge);flex-wrap:wrap}
+#bar h1{font:400 24px/1 'Lilita One',Impact,sans-serif;margin:0;margin-right:auto;letter-spacing:.01em;color:var(--gold)}
+#bar h1 span{color:var(--ink)}
+.tb{background:var(--panel2);border:2px solid var(--edge);border-radius:12px;padding:6px 12px;min-height:40px;font-weight:800;font-size:15px}
+.tb:hover,.tb:focus-visible{border-color:var(--gold);outline:none}
+.tb[aria-pressed=true]{background:#2e3a8c;border-color:var(--green)}
+#wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));min-height:0}
+#stage{position:relative;aspect-ratio:16/10;width:100%;max-height:100%;border-radius:16px;overflow:hidden;border:3px solid var(--edge);box-shadow:0 0 0 3px #000}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#touch{display:none;justify-content:space-between;align-items:center;gap:12px;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+body.touch #touch{display:flex}
+#joy{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle,#232866 0 40%,#151845 41%);border:3px solid var(--edge);position:relative;touch-action:none;flex:none}
+#knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:var(--gold);box-shadow:0 3px 0 #a9780d}
+#tbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1;max-width:330px}
+#tbtns button{min-height:64px;border-radius:16px;border:3px solid var(--edge);background:var(--panel2);font:400 18px 'Lilita One',sans-serif;touch-action:manipulation}
+#tbtns #tShoot{background:#5a2fb0;border-color:var(--purple)}
+/* overlays */
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));background:rgba(6,7,24,.55);z-index:10;overflow-y:auto}
+.ov.clear{background:rgba(6,7,24,.25)}
+.card{background:var(--panel);border:3px solid var(--edge);border-radius:22px;padding:clamp(18px,3vw,30px);width:min(640px,100%);max-height:calc(100% - 8px);overflow-y:auto;box-shadow:0 10px 0 #05061a;margin:auto}
+.card h2{font:400 clamp(28px,5vw,44px)/1.05 'Lilita One',sans-serif;margin:0 0 8px;color:var(--gold)}
+.card h3{font:400 22px/1.15 'Lilita One',sans-serif;margin:18px 0 6px}
+.card p{margin:6px 0 10px}
+.muted{color:var(--soft)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.big{font:400 21px 'Lilita One',sans-serif;padding:12px 20px;border-radius:14px;border:3px solid #a9780d;background:var(--gold);color:#2a1a00;box-shadow:0 4px 0 #a9780d;min-height:52px}
+.big.alt{background:var(--panel2);color:var(--ink);border-color:var(--edge);box-shadow:0 4px 0 #05061a}
+.big:hover,.big:focus-visible{filter:brightness(1.1);outline:3px solid #fff;outline-offset:2px}
+.big:active{transform:translateY(3px);box-shadow:none}
+.choice{display:block;width:100%;text-align:left;margin:8px 0;padding:14px 16px;border-radius:14px;border:3px solid var(--edge);background:var(--panel2);font-weight:700;font-size:18px;min-height:56px}
+.choice:hover,.choice:focus-visible{border-color:var(--gold);outline:none}
+.choice.right{border-color:var(--green);background:#1d4a3a}
+.choice.wrong{border-color:#8a8fd0;opacity:.7}
+.npc{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.av{width:64px;height:64px;border-radius:50%;flex:none;border:3px solid #fff3;position:relative;overflow:hidden}
+.av::after{content:"";position:absolute;left:18px;top:12px;width:28px;height:28px;border-radius:50%;background:#f1c79a}
+.fact{font-size:21px;line-height:1.45;background:#10133a;border-radius:14px;padding:14px 16px;border-left:6px solid var(--gold)}
+.fact b{color:var(--gold)}
+.word{display:inline-block;background:#5a2fb0;border-radius:999px;padding:2px 12px;font-weight:800;font-size:15px}
+.loot{display:inline-block;border-radius:10px;padding:4px 10px;font-weight:800;margin:3px 4px 3px 0}
+.leg{background:linear-gradient(#ffcf4a,#e08a12);color:#2a1500}
+.com{background:#55608f}
+.nights{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+.nc{text-align:left;padding:12px 14px;border-radius:16px;border:3px solid var(--edge);background:var(--panel2);min-height:96px}
+.nc:hover,.nc:focus-visible{border-color:var(--gold);outline:none}
+.nc .n{font:400 22px 'Lilita One',sans-serif;color:var(--gold);display:block}
+.nc .s{font-size:20px;letter-spacing:2px;color:var(--gold)}
+.nc.next{border-color:var(--green)}
+.nc.paper{background:#3b2a12;border-color:#a9780d}
+.stars{font-size:44px;color:var(--gold);letter-spacing:6px;line-height:1}
+.stars i{font-style:normal;color:#3a3f8f}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--panel2);margin:6px 0;border:2px solid transparent;cursor:pointer}
+.opt:hover{border-color:var(--edge)}
+.opt input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--gold)}
+.note{font-size:15px;color:#ffd98a;margin:2px 0 0 32px}
+input[type=text],textarea{width:100%;font:16px Nunito,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--edge);background:#0e1138;color:var(--ink)}
+.journal li{margin:6px 0}
+kbd{background:#0e1138;border:2px solid var(--edge);border-bottom-width:4px;border-radius:7px;padding:0 7px;font:800 15px Nunito,sans-serif}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:16px}
+/* Tudor Times */
+.paperbox{background:#f3e6c8;color:#2b2013;border-radius:6px;padding:16px;font-family:'IM Fell English',Georgia,serif;box-shadow:inset 0 0 40px #c9a86a}
+.paperbox .mast{text-align:center;border-bottom:3px double #2b2013;padding-bottom:6px}
+.paperbox .mast small{display:block;font-size:13px}
+.paperbox .mast b{display:block;font-size:clamp(28px,6vw,46px);letter-spacing:.04em;font-weight:400}
+.paperbox .meta{display:flex;justify-content:space-between;font-size:13px;border-bottom:1px solid #2b2013;padding:4px 0;gap:8px}
+.paperbox .hl{font-size:clamp(26px,5vw,38px);line-height:1.05;text-align:center;margin:12px 0}
+.paperbox .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;font-size:16px}
+.paperbox .cols p{margin:0 0 8px}
+.paperbox svg{width:100%;height:auto;border:1px solid #2b2013;display:block}
+.paperbox .cap{font-size:13px;font-style:italic}
+.paperbox .q{font-style:italic;border-left:3px solid #2b2013;padding-left:8px}
+@media(max-width:600px){.paperbox .cols{grid-template-columns:minmax(0,1fr)}#bar h1{font-size:20px}.tb{padding:4px 8px;font-size:14px}.fact{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.big:active{transform:none}}
+</style>
+
+<header id="bar">
+  <h1>Flood Night <span>Wellington 1500</span></h1>
+  <button class="tb" id="bJournal" title="Your fact journal (J)">Journal</button>
+  <button class="tb" id="bSound" aria-pressed="false" title="Sound on or off">Sound: off</button>
+  <button class="tb" id="bMode" title="Calm or Action mode">Calm mode</button>
+  <button class="tb" id="bPause" title="Pause (P)">Pause</button>
+</header>
+<div id="wrap"><div id="stage"><canvas id="cv" width="960" height="600" aria-label="Game world: the village of Wellington at night"></canvas></div></div>
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+  <div id="tbtns"><button id="tUse">Use</button><button id="tBuild">Build</button><button id="tShoot">Zap</button></div>
+</div>
+<div id="ov" class="ov" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const W=960,H=600,CELL=40,RIVER=86;
+const ov=$('#ov');
+
+/* ---------- lesson content ---------- */
+const NIGHTS=[
+{name:'The Church in 1500',facts:[
+ {who:'Old Tom',role:'farmer',c:'#5b7d2c',t:'In England in 1500 there was only <b>one</b> religion: Christianity. And only one church: the <b>Roman Catholic Church</b>.',w:'Catholic'},
+ {who:'Joan',role:'baker',c:'#c0563b',t:'The church was the <b>centre</b> of everyone\'s lives. Everybody went to church. It was the place for <b>parties and festivals</b> too.',w:'centre of life'},
+ {who:'Brother Hugh',role:'monk',c:'#6b4423',t:'Some people learnt to <b>read and write</b> because of the church. The church <b>looked after</b> people who were sick or starving.',w:'looked after'}],
+ qs:[
+ {q:'In 1500, how many religions were there in England?',a:['Just one: Christianity (the Roman Catholic Church)','Two','Lots, like today'],f:0,why:'In 1500 there was only one religion and one church.'},
+ {q:'What was at the centre of people\'s lives in 1500?',a:['The church','The market','The castle'],f:1,why:'Everybody went to church. It was the centre of their lives.'},
+ {q:'Who looked after people who were sick or starving?',a:['The church','The king\'s army','Nobody did'],f:2,why:'The church looked after the sick and the starving.'},
+ {q:'How did some people learn to read and write?',a:['Because of the church','Using an app on their phone','At a big free school in every village'],f:2,why:'Some people learnt to read and write because of the church. (No phones in 1500!)'},
+ {q:'Where did people go for parties and festivals?',a:['The church','The football stadium','The cinema'],f:1,why:'The church was the most important place for parties and festivals.'}]},
+{name:'Worship, Heaven and Punishment',facts:[
+ {who:'Father John',role:'priest',c:'#22222c',t:'People believed God <b>controlled every part</b> of their lives. That is why worshipping God was so important.',w:'worship'},
+ {who:'Sister Margery',role:'nun',c:'#3a3a52',t:'It was your <b>duty</b> to <b>worship</b> God if you wanted to get to <b>heaven</b>.',w:'heaven'},
+ {who:'Will',role:'shepherd',c:'#8a7a4a',t:'If things went wrong, like <b>bad weather</b> or <b>crops failing</b>, people thought God was <b>punishing</b> them.',w:'punish'}],
+ qs:[
+ {q:'Why was worshipping God so important to people?',a:['They believed God controlled every part of their lives','It was a fun hobby','They got paid for it'],f:0,why:'People believed God controlled every part of their lives.'},
+ {q:'What did you have to do if you wanted to get to heaven?',a:['Worship God','Get rich','Build a big house'],f:1,why:'It was your duty to worship God to get to heaven.'},
+ {q:'The crops fail and the weather is awful. What would people in 1500 think?',a:['God is punishing us','It is just bad luck','The weather app was wrong'],f:2,why:'When things went wrong, people thought God was punishing them.'},
+ {q:'What does "punish" mean?',a:['Make someone suffer because they did something wrong','Give someone a reward','Forget about something'],f:2,why:'To punish = to make someone suffer for doing wrong.'},
+ {q:'A flood hits the town. What would most people in 1500 believe?',a:['God sent it because He was angry','Heavy rain made the river overflow','A dragon did it'],f:2,why:'Today we know rain causes floods. In 1500 people believed God was punishing them.'}]},
+{name:'Anti-clericalism',facts:[
+ {who:'Master Thomas',role:'clerk',c:'#2c4a7d',t:'Some people <b>criticised</b> the church. This is called <b>anti-clericalism</b>. "Anti" means against. A "cleric" is a priest.',w:'anti-clericalism'},
+ {who:'Father John',role:'priest',c:'#22222c',t:'<b>Most</b> people who worked for the church were <b>good and hard-working</b>.',w:'hard-working'},
+ {who:'Alice',role:'weaver',c:'#8a3a7a',t:'But some <b>priests could not read or write</b>. So they could not say <b>mass</b> (the church service).',w:'mass'}],
+ qs:[
+ {q:'What does anti-clericalism mean?',a:['Criticising the church and its priests','Loving the church very much','A type of church music'],f:0,why:'"Anti" = against. "Cleric" = priest. Anti-clericalism = criticising the church.'},
+ {q:'Were MOST people who worked for the church bad?',a:['No, most were good and hard-working','Yes, all of them','Nobody worked for the church'],f:1,why:'Most church workers were good and hard-working. Only some were not.'},
+ {q:'What was the problem with some priests?',a:['They could not read or write','They sang too loudly','They had too many books'],f:2,why:'Some priests could not even read or write.'},
+ {q:'Why did it matter if a priest could not read?',a:['He could not say mass (the church service)','He could not drive his car','He could not text people'],f:2,why:'A priest who could not read could not say mass. (No cars or phones in 1500!)'},
+ {q:'What does "anti" mean?',a:['Against','Very big','Friendly'],f:0,why:'"Anti" means against.'}]},
+{name:'The Pope and the Reformation',facts:[
+ {who:'Brother Hugh',role:'monk',c:'#6b4423',t:'The <b>Pope</b> was the leader of the Roman Catholic Church. He lived far away in <b>Rome</b>.',w:'Pope'},
+ {who:'Ralph',role:'merchant',c:'#2f6b5e',t:'The Pope was criticised for <b>having children</b> and for <b>selling church jobs for money</b>. Doing wrong things like this is called <b>corruption</b>.',w:'corruption'},
+ {who:'Lady Isabel',role:'landowner',c:'#7d2c4a',t:'People said a Pope in Rome should <b>not tell English people what to do</b>. Many countries wanted a change of the church: the <b>Reformation</b>.',w:'Reformation'}],
+ qs:[
+ {q:'Who was the leader of the Roman Catholic Church?',a:['The Pope','The King of England','The village priest'],f:0,why:'The Pope was the leader of the Roman Catholic Church.'},
+ {q:'Where did the Pope live?',a:['Rome','London','Wellington'],f:0,why:'The Pope lived in Rome, far away from England.'},
+ {q:'What was the Pope criticised for?',a:['Having children and selling church jobs for money','Giving all his money away','Building too many schools'],f:1,why:'He was criticised for having children and selling church jobs.'},
+ {q:'What did English people complain about?',a:['A Pope in Rome should not tell English people what to do','The Pope\'s hat was too big','Church was too short'],f:2,why:'They did not want a Pope in Rome bossing England around.'},
+ {q:'What was the Reformation?',a:['A change (reform) of the church','A type of flood','A new king'],f:2,why:'Reformation = a big change of the church.'},
+ {q:'Selling church jobs for money is an example of...',a:['Corruption','Kindness','Worship'],f:1,why:'Doing wrong things for money or power is corruption.'}]},
+{name:'The Wellington Flood',facts:[
+ {who:'Joan',role:'baker',c:'#c0563b',t:'<b>Wellington has flooded!</b> Houses are under water and the crops are ruined. Everyone is asking: why is God angry with us?',w:'flood'},
+ {who:'Old Tom',role:'farmer',c:'#5b7d2c',t:'People <b>blame the church</b>. Some priests are <b>corrupt</b>: some sell jobs, some cannot even read. God must be <b>punishing</b> us!',w:'blame'},
+ {who:'Edmund',role:'printer',c:'#4a4a8a',t:'Let\'s write a front page for <b>The Tudor Times</b>! You need a catchy <b>headline</b> with <b>alliteration</b>, the story, an <b>eyewitness</b> quote and a picture. And remember: <b>no cars in 1500!</b>',w:'alliteration'}],
+ qs:[
+ {q:'What were some priests doing that made people think God was angry?',a:['Corrupt things, like selling jobs and not being able to say mass','Working too hard','Building flood walls'],f:1,why:'People thought God was angry about corruption in the church.'},
+ {q:'Which headline uses alliteration?',a:['Wild Water Wrecks Wellington!','Big Flood Happens','There Is Water In Town'],f:2,why:'Alliteration = words that start with the same sound. Wild, Water, Wrecks, Wellington: W W W W!'},
+ {q:'Did they have cars in the Middle Ages?',a:['No! People walked, or used horses and carts','Yes, but only red ones','Yes, everyone had one'],f:2,why:'No cars! People walked, rode horses or used carts.'},
+ {q:'What is an eyewitness?',a:['Someone who saw it happen','Someone with good glasses','The person who owns the newspaper'],f:2,why:'An eyewitness saw it with their own eyes.'},
+ {q:'Which quote fits a newspaper from 1500?',a:['"The water reached my door! God is punishing us for the greedy priests," said Agnes the baker.','"I filmed it on my phone," said Agnes.','"The fire engine got stuck," said Agnes.'],f:2,why:'No phones or fire engines in 1500. The quote should sound like a Tudor person.'},
+ {q:'In 1500, who did many people blame for the flood?',a:['The corrupt church','The weather forecast','The council\'s drains'],f:1,why:'Many people blamed the corrupt church for making God angry.'}]}
+];
+
+/* ---------- save ---------- */
+const DEF={calm:true,sound:false,stars:[0,0,0,0,0],read:{},paper:null,chosen:false};
+let save=Object.assign({},DEF,window.claude?.hot?.data?.save||{});
+try{const s=JSON.parse(localStorage.getItem('floodNight')||'null');if(s&&!window.claude?.hot?.data?.save)save=Object.assign({},DEF,s)}catch(e){}
+function store(){try{localStorage.setItem('floodNight',JSON.stringify(save))}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>({save}));
+
+/* ---------- sound (soft, off by default) ---------- */
+let ac=null;
+function tone(f,d=.12,type='sine',v=.06,slide=0){if(!save.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.linearRampToValueAtTime(f+slide,ac.currentTime+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const sfx={zap:()=>tone(660,.08,'triangle',.035,220),pop:()=>tone(300,.12,'sine',.05,-150),build:()=>tone(140,.1,'square',.025),pick:()=>tone(880,.08,'sine',.04),
+ good:()=>{tone(523,.15);setTimeout(()=>tone(784,.25),120)},soft:()=>tone(330,.25,'sine',.04),bell:()=>{tone(392,1.2,'sine',.06);setTimeout(()=>tone(392,1.2,'sine',.05),600)},chest:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle',.04),i*80))};
+
+/* ---------- world ---------- */
+const BUILD=[
+ {x:70,y:400,w:110,h:80,name:'Farmhouse',roof:'#8a6a3a'},
+ {x:235,y:470,w:110,h:80,name:'Bakery',roof:'#7a4a32'},
+ {x:405,y:345,w:150,h:120,name:'All Saints\' Church',church:1},
+ {x:615,y:470,w:110,h:80,name:'Weaver\'s house',roof:'#6e5a3a'},
+ {x:780,y:400,w:110,h:80,name:'The Inn',roof:'#7a4a32'}];
+let G=null;
+let rnd=1;const R=()=>(rnd=rnd*16807%2147483647)/2147483647;
+
+function newGame(n){
+ const calm=save.calm;
+ G={n,phase:'day',calm,t:0,dur:calm?70:85,spawnT:2,wood:30,walls:new Map(),sprites:[],bolts:[],parts:[],pops:[],
+  piles:[],npcs:[],chests:[],chestTimes:(n===4?[.12,.35,.6,.82]:[.15,.45,.75]),cIdx:0,qOrder:shuffle(NIGHTS[n].qs.slice()),qi:0,
+  asked:0,right:0,zaps:0,build:false,face:{x:0,y:-1},cd:0,triple:0,soggy:0,
+  p:{x:480,y:300,r:14,walk:0},
+  bld:BUILD.map(b=>({...b,max:b.church?60:40,hp:b.church?60:40})),hint:''};
+ NIGHTS[n].facts.forEach((f,i)=>G.npcs.push({...f,i,x:[200,480,760][i],y:[250,215,250][i],read:false,bob:R()*6}));
+ for(let i=0;i<5;i++){const p=freeSpot();G.piles.push({x:p.x,y:p.y})}
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function hitsBuilding(x,y,r,pad=0){return G.bld.find(b=>x+r>b.x-pad&&x-r<b.x+b.w+pad&&y+r>b.y-pad&&y-r<b.y+b.h+pad)}
+function freeSpot(){for(let k=0;k<80;k++){const x=60+Math.random()*840,y=140+Math.random()*420;if(!hitsBuilding(x,y,24,10)&&!wallAt(x,y)&&Math.hypot(x-G.p.x,y-G.p.y)>60)return{x,y}}return{x:480,y:200}}
+const key=(cx,cy)=>cx+','+cy;
+function wallAt(x,y){return G.walls.get(key(Math.floor(x/CELL),Math.floor(y/CELL)))}
+function circleWall(x,y,r){const c0=Math.floor((x-r)/CELL),c1=Math.floor((x+r)/CELL),r0=Math.floor((y-r)/CELL),r1=Math.floor((y+r)/CELL);
+ for(let cx=c0;cx<=c1;cx++)for(let cy=r0;cy<=r1;cy++){const w=G.walls.get(key(cx,cy));if(!w)continue;const nx=Math.max(cx*CELL,Math.min(x,cx*CELL+CELL)),ny=Math.max(cy*CELL,Math.min(y,cy*CELL+CELL));if((nx-x)**2+(ny-y)**2<r*r)return w}return null}
+function canBuild(cx,cy){const x=cx*CELL,y=cy*CELL;if(cx<0||cx>=W/CELL||y<RIVER+14||y+CELL>H)return false;if(G.walls.has(key(cx,cy)))return false;
+ if(G.bld.some(b=>x<b.x+b.w&&x+CELL>b.x&&y<b.y+b.h&&y+CELL>b.y))return false;
+ const p=G.p,nx=Math.max(x,Math.min(p.x,x+CELL)),ny=Math.max(y,Math.min(p.y,y+CELL));if((nx-p.x)**2+(ny-p.y)**2<p.r*p.r)return false;return true}
+
+/* ---------- input ---------- */
+const keys={};let mouse={x:0,y:0,on:false,t:0};let joy={x:0,y:0};
+addEventListener('keydown',e=>{if(!ov.hidden){if(e.key==='Escape'&&ov.dataset.esc)window[ov.dataset.esc]?.();return}
+ const k=e.key.toLowerCase();keys[k]=true;
+ if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
+ if(!G||G.phase==='menu')return;
+ if(k===' ')act();if(k==='e'||k==='enter')use();if(k==='b'||k==='q')toggleBuild();if(k==='p'||k==='escape')pause();if(k==='j')journal();mouse.on=false});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;Object.assign(mouse,toCanvas(e),{on:true})});
+cv.addEventListener('pointerdown',e=>{if(!G||G.phase==='menu')return;const p=toCanvas(e);
+ if(e.pointerType==='mouse'){Object.assign(mouse,p,{on:true});
+  const near=nearThing();if(near&&Math.hypot(near.x-p.x,near.y-p.y)<40){use();return}
+  act(p)}});
+function setTouch(){document.body.classList.add('touch')}
+if(matchMedia('(pointer:coarse)').matches)setTouch();
+addEventListener('touchstart',setTouch,{once:true,passive:true});
+{const j=$('#joy'),k=$('#knob');let id=null;
+ const mv=e=>{const r=j.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy),m=46;if(d>m){dx*=m/d;dy*=m/d}k.style.transform=`translate(${dx}px,${dy}px)`;joy={x:dx/m,y:dy/m}};
+ j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);mv(e)});
+ j.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});
+ const up=()=>{id=null;joy={x:0,y:0};k.style.transform=''};j.addEventListener('pointerup',up);j.addEventListener('pointercancel',up);}
+$('#tShoot').onclick=()=>{mouse.on=false;act()};$('#tBuild').onclick=toggleBuild;$('#tUse').onclick=use;
+
+function act(at){if(!G||G.phase==='menu')return;if(G.build){placeWall(at);return}shoot(at)}
+function toggleBuild(){if(!G||G.phase==='menu')return;G.build=!G.build;$('#tShoot').textContent=G.build?'Place':'Zap';$('#tBuild').textContent=G.build?'Stop':'Build'}
+function ghostCell(at){const p=G.p;let gx,gy;
+ if(at||mouse.on){const m=at||mouse;const d=Math.hypot(m.x-p.x,m.y-p.y);if(d<170){gx=m.x;gy=m.y}}
+ if(gx===undefined){gx=p.x+G.face.x*44;gy=p.y+G.face.y*44}
+ return{cx:Math.floor(gx/CELL),cy:Math.floor(gy/CELL)}}
+function placeWall(at){const g=ghostCell(at);
+ if(G.wood<10){popup(G.p.x,G.p.y-30,'Need 10 wood','#ffd98a');return}
+ if(!canBuild(g.cx,g.cy)){popup(g.cx*CELL+20,g.cy*CELL,'Can\'t build there','#ffd98a');return}
+ G.wood-=10;G.walls.set(key(g.cx,g.cy),{cx:g.cx,cy:g.cy,hp:100,max:100});sfx.build();burst(g.cx*CELL+20,g.cy*CELL+20,'#c08a4a',8)}
+function shoot(at){if(G.cd>0)return;G.cd=.26;const p=G.p;let a;
+ if(at||mouse.on){const m=at||mouse;a=Math.atan2(m.y-p.y,m.x-p.x)}
+ else{let best=null,bd=460;for(const s of G.sprites){const d=Math.hypot(s.x-p.x,s.y-p.y);if(d<bd){bd=d;best=s}}a=best?Math.atan2(best.y-p.y,best.x-p.x):Math.atan2(G.face.y,G.face.x)}
+ G.face={x:Math.cos(a),y:Math.sin(a)};
+ const n=G.triple>0?[-.25,0,.25]:[0];for(const o of n)G.bolts.push({x:p.x,y:p.y,vx:Math.cos(a+o)*560,vy:Math.sin(a+o)*560,life:.8});sfx.zap()}
+function nearThing(){if(!G)return null;const p=G.p;let best=null,bd=56;
+ const list=G.phase==='day'?[...G.npcs.map(n=>({...n,kind:'npc',ref:n})),{x:480,y:478,kind:'bell'}]:G.chests.filter(c=>!c.open).map(c=>({...c,kind:'chest',ref:c}));
+ for(const t of list){const d=Math.hypot(t.x-p.x,t.y-p.y);if(d<bd){bd=d;best=t}}return best}
+function use(){if(!G||G.phase==='menu')return;const t=nearThing();if(!t)return;
+ if(t.kind==='npc')factCard(t.ref);else if(t.kind==='bell')bellAsk();else if(t.kind==='chest')openChest(t.ref)}
+
+/* ---------- update ---------- */
+function update(dt){
+ const p=G.p;let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
+ const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
+ if(ml>.1){if(!mouse.on||G.build===false)G.face={x:mx/Math.max(ml,1e-3),y:my/Math.max(ml,1e-3)};p.walk+=dt*10}
+ const sp=(G.soggy>0?120:215)*dt;
+ const tryMove=(nx,ny)=>{if(nx<p.r||nx>W-p.r||ny<RIVER+p.r+6||ny>H-p.r)return false;if(hitsBuilding(nx,ny,p.r))return false;if(circleWall(nx,ny,p.r))return false;p.x=nx;p.y=ny;return true};
+ tryMove(p.x+mx*sp,p.y);tryMove(p.x,p.y+my*sp);
+ G.cd-=dt;G.triple=Math.max(0,G.triple-dt);G.soggy=Math.max(0,G.soggy-dt);
+ // day pickups
+ for(const pl of G.piles)if(!pl.got&&Math.hypot(pl.x-p.x,pl.y-p.y)<28){pl.got=1;G.wood+=10;sfx.pick();popup(pl.x,pl.y-20,'+10 wood','#ffc83d')}
+ if(G.phase==='night'){
+  G.t+=dt;
+  if(G.cIdx<G.chestTimes.length&&G.t/G.dur>=G.chestTimes[G.cIdx]){const s=freeSpot();G.chests.push({x:s.x,y:s.y,open:false,born:G.t});G.cIdx++;sfx.chest();popup(s.x,s.y-30,'Loot chest!','#ffc83d')}
+  G.spawnT-=dt;const rate=(G.calm?3.4:2.3)-G.n*(G.calm?.25:.3)-(G.t/G.dur)*.6;
+  if(G.spawnT<=0&&G.t<G.dur-4){G.spawnT=Math.max(.7,rate);const alive=G.bld.filter(b=>b.hp>0);const tg=alive[Math.floor(Math.random()*alive.length)]||G.bld[2];
+   G.sprites.push({x:40+Math.random()*880,y:RIVER-6,r:15,hp:G.calm?1:2,tg,spd:(G.calm?30:40)+Math.random()*16+G.n*3,wob:Math.random()*6,eat:0})}
+  for(const s of G.sprites){
+   const tx=Math.max(s.tg.x,Math.min(s.x,s.tg.x+s.tg.w)),ty=Math.max(s.tg.y,Math.min(s.y,s.tg.y+s.tg.h));
+   let dx=tx-s.x,dy=ty-s.y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;s.wob+=dt*5;
+   const nx=s.x+dx*s.spd*dt,ny=s.y+dy*s.spd*dt;const w=circleWall(nx,ny,s.r);
+   if(w){s.eat+=dt;w.hp-=(G.calm?14:20)*dt;if(Math.random()<dt*6)burst(w.cx*CELL+20,w.cy*CELL+20,'#8a6a3a',1);
+    if(w.hp<=0){G.walls.delete(key(w.cx,w.cy));burst(w.cx*CELL+20,w.cy*CELL+20,'#c08a4a',14);sfx.pop()}}
+   else{s.x=nx;s.y=ny;s.eat=0}
+   const hb=hitsBuilding(s.x,s.y,s.r-4);if(hb){s.dead=1;hb.hp=Math.max(0,hb.hp-(G.calm?5:8));burst(s.x,s.y,'#6b8fb0',16);sfx.pop();popup(s.x,s.y-24,'Splash!','#9fc8ff')}
+   const pd=Math.hypot(s.x-p.x,s.y-p.y);if(pd<s.r+p.r){const a=Math.atan2(p.y-s.y,p.x-s.x);tryMove(p.x+Math.cos(a)*6,p.y+Math.sin(a)*6);G.soggy=.8}
+  }
+  for(const b of G.bolts){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+   for(const s of G.sprites)if(!s.dead&&Math.hypot(s.x-b.x,s.y-b.y)<s.r+5){b.life=0;s.hp--;burst(b.x,b.y,'#ffe27a',5);
+    if(s.hp<=0){s.dead=1;G.zaps++;G.wood+=2;burst(s.x,s.y,'#a46bff',14);popup(s.x,s.y-20,'+2 wood','#ffc83d');sfx.pop()}break}}
+  G.sprites=G.sprites.filter(s=>!s.dead);
+  if(flood()>=1)endNight(false);else if(G.t>=G.dur&&!G.sprites.length)endNight(true);else if(G.t>=G.dur+8)endNight(true);
+ }
+ G.bolts=G.bolts.filter(b=>b.life>0&&b.x>-10&&b.x<W+10&&b.y>-10&&b.y<H+10);
+ for(const q of G.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=200*dt;q.life-=dt}G.parts=G.parts.filter(q=>q.life>0);
+ for(const q of G.pops){q.y-=30*dt;q.life-=dt}G.pops=G.pops.filter(q=>q.life>0);
+ hint();
+}
+function flood(){let a=0,m=0;for(const b of G.bld){a+=b.max-b.hp;m+=b.max}return a/m}
+function burst(x,y,c,n){if(G.calm)n=Math.ceil(n/2);for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*120;G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:.4+Math.random()*.4,c})}}
+function popup(x,y,t,c){G.pops.push({x,y,t,c,life:1.3})}
+function hint(){let h;const t=nearThing();
+ const kb=!document.body.classList.contains('touch');const U=kb?'press E':'tap Use';
+ if(G.phase==='day'){
+  if(t&&t.kind==='npc')h=`${t.who} the ${t.role} has news. ${kb?'Press E':'Tap Use'} to listen.`;
+  else if(t&&t.kind==='bell')h=`The church bell. ${kb?'Press E':'Tap Use'} when you're ready for the night.`;
+  else if(G.npcs.some(n=>!n.read))h='Villagers with a gold ! have news for you. Wood piles give you building wood.';
+  else h='You have all the news! Get more wood, or ring the church bell when you\'re ready.';
+ }else{
+  if(t&&t.kind==='chest')h=`A loot chest! ${kb?'Press E':'Tap Use'} to open it.`;
+  else if(G.build)h=kb?'Build mode: Space or click places a wall (10 wood). B to stop.':'Build mode: tap Place for a wall (10 wood).';
+  else h=kb?'Space zaps the nearest Gloop. Click to aim. B builds walls.':'Zap aims for you. Build makes walls to block Gloops.';
+ }G.hint=h}
+
+/* ---------- drawing ---------- */
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+{const b=bg.getContext('2d');b.fillStyle='#3f7a3a';b.fillRect(0,0,W,H);rnd=7;
+ for(let i=0;i<2600;i++){b.fillStyle=['#46853f','#386d34','#4d8e44','#335f30'][i%4];b.fillRect(R()*W,R()*H,3,3+R()*4)}
+ b.fillStyle='#8a6b47';b.beginPath();b.moveTo(455,600);b.lineTo(455,465);b.lineTo(505,465);b.lineTo(505,600);b.fill();
+ b.fillRect(0,555,W,26);b.fillStyle='#6f5639';for(let i=0;i<300;i++)b.fillRect(R()*W,555+R()*26,3,2);
+ b.fillStyle='#5e4a2f';b.fillRect(0,RIVER,W,22);for(let i=0;i<400;i++){b.fillStyle=R()<.5?'#4f3e27':'#6e5838';b.fillRect(R()*W,RIVER+R()*22,4,3)}
+ for(let i=0;i<14;i++){const x=30+R()*900,y=150+R()*380;if(BUILD.some(q=>x>q.x-30&&x<q.x+q.w+30&&y>q.y-40&&y<q.y+q.h+30))continue;b.fillStyle='#2b5a2a';b.beginPath();b.arc(x,y,14+R()*8,0,7);b.fill();b.fillStyle='#3a7036';b.beginPath();b.arc(x-4,y-4,9,0,7);b.fill()}}
+function drawRiver(tm){const lvl=RIVER+flood()*30;const g=ctx.createLinearGradient(0,0,0,lvl);g.addColorStop(0,'#4a3a26');g.addColorStop(1,'#7a6040');ctx.fillStyle=g;ctx.fillRect(0,0,W,lvl);
+ ctx.strokeStyle='rgba(220,200,160,.35)';ctx.lineWidth=2;for(let r=0;r<4;r++){ctx.beginPath();for(let x=0;x<=W;x+=20){const y=14+r*20+Math.sin(x/50+tm*(1.2+r*.3))*4;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}}
+function drawBuilding(b,night){const {x,y,w,h}=b;
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x+6,y+8,w,h);
+ if(b.church){ctx.fillStyle='#8d8a84';ctx.fillRect(x,y+30,w,h-30);ctx.fillStyle='#6a6760';ctx.fillRect(x,y+30,w,8);
+  ctx.fillStyle='#5a4d48';ctx.beginPath();ctx.moveTo(x-8,y+34);ctx.lineTo(x+w/2,y+4);ctx.lineTo(x+w+8,y+34);ctx.fill();
+  ctx.fillStyle='#9d9a93';ctx.fillRect(x+w/2-22,y-40,44,80);ctx.fillStyle='#4a3f3a';ctx.beginPath();ctx.moveTo(x+w/2-28,y-38);ctx.lineTo(x+w/2,y-74);ctx.lineTo(x+w/2+28,y-38);ctx.fill();
+  ctx.fillStyle='#e8b93a';ctx.beginPath();ctx.arc(x+w/2,y-14,9,Math.PI,0);ctx.lineTo(x+w/2+11,y-6);ctx.lineTo(x+w/2-11,y-6);ctx.fill();
+  ctx.fillStyle=night?'#ffd36b':'#3d4f6a';for(const ox of[22,w-36])ctx.fillRect(x+ox,y+52,14,26);
+  ctx.fillStyle='#4a2f1d';ctx.beginPath();ctx.moveTo(x+w/2-16,y+h);ctx.lineTo(x+w/2-16,y+h-30);ctx.arc(x+w/2,y+h-30,16,Math.PI,0);ctx.lineTo(x+w/2+16,y+h);ctx.fill();
+ }else{ctx.fillStyle='#efe3c4';ctx.fillRect(x,y+26,w,h-26);ctx.strokeStyle='#3a2716';ctx.lineWidth=4;ctx.strokeRect(x+2,y+28,w-4,h-30);
+  ctx.beginPath();ctx.moveTo(x+w/3,y+28);ctx.lineTo(x+w/3,y+h);ctx.moveTo(x+2*w/3,y+28);ctx.lineTo(x+2*w/3,y+h);ctx.moveTo(x,y+28);ctx.lineTo(x+w/3,y+h);ctx.stroke();
+  ctx.fillStyle=b.roof;ctx.beginPath();ctx.moveTo(x-8,y+30);ctx.lineTo(x+12,y);ctx.lineTo(x+w-12,y);ctx.lineTo(x+w+8,y+30);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.18)';for(let i=0;i<5;i++)ctx.fillRect(x+8+i*(w-16)/5,y+4,2,24);
+  ctx.fillStyle=night?'#ffd36b':'#3d4f6a';ctx.fillRect(x+2*w/3+8,y+40,18,16);ctx.fillStyle='#4a2f1d';ctx.fillRect(x+w/3+8,y+h-30,18,30)}
+ const lost=1-b.hp/b.max;if(lost>0){ctx.fillStyle='rgba(110,140,170,.55)';ctx.beginPath();ctx.ellipse(x+w/2,y+h+4,w/2+lost*30,8+lost*16,0,0,7);ctx.fill()}
+ if(G.phase==='night'||lost>0){const bw=w-20;ctx.fillStyle='#0008';ctx.fillRect(x+10,y+h+10,bw,7);ctx.fillStyle=b.hp/b.max>.5?'#4be08a':b.hp/b.max>.2?'#ffc83d':'#ff7a6a';ctx.fillRect(x+10,y+h+10,bw*b.hp/b.max,7)}}
+function person(x,y,c,hood,t,face){ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+16,12,5,0,0,7);ctx.fill();
+ const s=Math.sin(t)*2;ctx.fillStyle='#3a2a1a';ctx.fillRect(x-7,y+6+s,5,10);ctx.fillRect(x+2,y+6-s,5,10);
+ ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-12,y+10);ctx.lineTo(x-9,y-8);ctx.lineTo(x+9,y-8);ctx.lineTo(x+12,y+10);ctx.fill();
+ ctx.fillStyle='#f1c79a';ctx.beginPath();ctx.arc(x,y-16,9,0,7);ctx.fill();
+ ctx.fillStyle=hood;ctx.beginPath();ctx.arc(x,y-18,10,Math.PI*1.05,Math.PI*1.95);ctx.fill();
+ ctx.fillStyle='#222';const fx=face?face.x*3:0;ctx.fillRect(x-4+fx,y-17,2,3);ctx.fillRect(x+2+fx,y-17,2,3)}
+function drawPlayer(tm){const p=G.p;person(p.x,p.y,'#2f6fd1','#20356b',p.walk,G.face);
+ const lx=p.x+G.face.x*14,ly=p.y-2+G.face.y*8;ctx.strokeStyle='#333';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x+G.face.x*8,p.y-4);ctx.lineTo(lx,ly-6);ctx.stroke();
+ ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(lx,ly,5+Math.sin(tm*6)*.6,0,7);ctx.fill();
+ if(G.triple>0){ctx.strokeStyle='#ffc83d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y-4,24,0,7);ctx.stroke()}
+ if(G.soggy>0){ctx.fillStyle='#9fc8ff';ctx.font='800 13px Nunito';ctx.textAlign='center';ctx.fillText('soggy!',p.x,p.y-34)}}
+function drawSprite(s,tm){const w=Math.sin(s.wob)*2;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(s.x,s.y+12,14,5,0,0,7);ctx.fill();
+ ctx.fillStyle='#5b3f2b';ctx.beginPath();ctx.moveTo(s.x-16,s.y+10);ctx.quadraticCurveTo(s.x-18-w,s.y-18,s.x,s.y-20+w);ctx.quadraticCurveTo(s.x+18+w,s.y-18,s.x+16,s.y+10);
+ for(let i=0;i<4;i++)ctx.quadraticCurveTo(s.x+12-i*8,s.y+16,s.x+8-i*8,s.y+10);ctx.fill();
+ ctx.fillStyle='#7a5a3c';ctx.beginPath();ctx.arc(s.x-5,s.y-10,5,0,7);ctx.fill();
+ if(s.hp>1){ctx.fillStyle='#3d2a1c';ctx.fillRect(s.x-10,s.y-2,20,4)}}
+function drawEyes(s){ctx.fillStyle='#7dfff0';ctx.shadowColor='#7dfff0';ctx.shadowBlur=G.calm?4:10;ctx.beginPath();ctx.arc(s.x-6,s.y-6,3.5,0,7);ctx.arc(s.x+6,s.y-6,3.5,0,7);ctx.fill();ctx.shadowBlur=0}
+function drawWall(w){const x=w.cx*CELL,y=w.cy*CELL;ctx.fillStyle='#9a6a3a';ctx.fillRect(x+1,y+1,CELL-2,CELL-2);ctx.fillStyle='#7a5028';for(let i=0;i<3;i++)ctx.fillRect(x+1,y+12+i*12,CELL-2,2);
+ ctx.fillStyle='#5a3a1c';ctx.fillRect(x+4,y+4,3,3);ctx.fillRect(x+CELL-7,y+4,3,3);ctx.strokeStyle='#4a2f16';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,CELL-2,CELL-2);
+ if(w.hp<w.max){ctx.fillStyle='#0008';ctx.fillRect(x+4,y-6,CELL-8,5);ctx.fillStyle='#ffc83d';ctx.fillRect(x+4,y-6,(CELL-8)*w.hp/w.max,5)}}
+function drawChest(c,tm){const b=Math.sin(tm*3+c.x)*2;const x=c.x,y=c.y+b;ctx.fillStyle='rgba(255,200,61,.25)';ctx.beginPath();ctx.arc(x,y,26,0,7);ctx.fill();
+ ctx.fillStyle='#8a5a1c';ctx.fillRect(x-16,y-8,32,20);ctx.fillStyle='#ffc83d';ctx.fillRect(x-17,y-14,34,9);ctx.fillRect(x-3,y-6,6,8);ctx.strokeStyle='#5a3a0c';ctx.lineWidth=2;ctx.strokeRect(x-16,y-14,32,26)}
+function drawBell(tm){const x=480,y=478;ctx.fillStyle='rgba(255,200,61,.2)';ctx.beginPath();ctx.arc(x,y,20+Math.sin(tm*3)*3,0,7);ctx.fill();ctx.fillStyle='#e8b93a';ctx.beginPath();ctx.arc(x,y-2,8,Math.PI,0);ctx.lineTo(x+10,y+6);ctx.lineTo(x-10,y+6);ctx.fill();ctx.fillStyle='#8a6a1a';ctx.beginPath();ctx.arc(x,y+7,2.5,0,7);ctx.fill()}
+const dk=document.createElement('canvas');dk.width=W;dk.height=H;const dc=dk.getContext('2d');
+function light(x,y,r,a=1){const g=dc.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');dc.fillStyle=g;dc.beginPath();dc.arc(x,y,r,0,7);dc.fill()}
+let rain=Array.from({length:140},()=>({x:Math.random()*W,y:Math.random()*H,s:400+Math.random()*300}));
+function draw(tm,dt){const night=G.phase!=='day';
+ ctx.drawImage(bg,0,0);drawRiver(tm);
+ for(const pl of G.piles)if(!pl.got){ctx.fillStyle='#6b4423';for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(pl.x-8+i*8,pl.y-(i===1?8:0),10,6,0,0,7);ctx.fill()}ctx.fillStyle='#c08a4a';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(pl.x-14+i*8+10,pl.y-(i===1?8:0),4,0,7);ctx.fill()}}
+ const items=[...G.bld.map(b=>({y:b.y+b.h,f:()=>drawBuilding(b,night)})),...[...G.walls.values()].map(w=>({y:w.cy*CELL+CELL,f:()=>drawWall(w)})),
+  ...G.sprites.map(s=>({y:s.y+10,f:()=>drawSprite(s,tm)})),{y:G.p.y+14,f:()=>drawPlayer(tm)},
+  ...(G.phase==='day'?G.npcs.map(n=>({y:n.y+14,f:()=>{person(n.x,n.y+Math.sin(tm*2+n.bob),n.c,n.role==='nun'||n.role==='monk'||n.role==='priest'?'#1a1a22':'#6b4a2a',0,null);
+    if(!n.read){ctx.fillStyle='#ffc83d';ctx.beginPath();ctx.arc(n.x,n.y-46+Math.sin(tm*3)*3,11,0,7);ctx.fill();ctx.fillStyle='#2a1a00';ctx.font='400 18px "Lilita One"';ctx.textAlign='center';ctx.fillText('!',n.x,n.y-40+Math.sin(tm*3)*3)}}})):[]),
+  ...G.chests.filter(c=>!c.open).map(c=>({y:c.y+12,f:()=>drawChest(c,tm)}))];
+ if(G.phase==='day')drawBell(tm);
+ items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
+ for(const b of G.bolts){ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(b.x,b.y,5,0,7);ctx.fill();ctx.strokeStyle='rgba(255,226,122,.6)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*.03,b.y-b.vy*.03);ctx.stroke()}
+ if(G.build&&G.phase!=='menu'){const g=ghostCell();const ok=canBuild(g.cx,g.cy)&&G.wood>=10;ctx.fillStyle=ok?'rgba(90,170,255,.35)':'rgba(255,120,120,.3)';ctx.strokeStyle=ok?'#8fd0ff':'#ff9a9a';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.fillRect(g.cx*CELL,g.cy*CELL,CELL,CELL);ctx.strokeRect(g.cx*CELL+1,g.cy*CELL+1,CELL-2,CELL-2);ctx.setLineDash([])}
+ // night darkness with lantern light
+ const dark=night?(G.calm?.5:.64):(G.phase==='day'?.12:0);
+ if(dark>0){dc.globalCompositeOperation='source-over';dc.clearRect(0,0,W,H);dc.fillStyle=night?`rgba(10,12,48,${dark})`:`rgba(255,140,60,${dark})`;dc.fillRect(0,0,W,H);
+  if(night){dc.globalCompositeOperation='destination-out';light(G.p.x,G.p.y,190);for(const c of G.chests)if(!c.open)light(c.x,c.y,80);for(const b of G.bld){light(b.x+b.w/2,b.y+b.h/2,b.church?110:80,.7)}for(const bl of G.bolts)light(bl.x,bl.y,50,.8)}
+  ctx.drawImage(dk,0,0)}
+ if(night)for(const s of G.sprites)drawEyes(s);
+ if(night){ctx.strokeStyle='rgba(170,190,255,.35)';ctx.lineWidth=1.5;ctx.beginPath();const n=G.calm?60:140;for(let i=0;i<n;i++){const r=rain[i];r.y+=r.s*dt;r.x-=r.s*dt*.15;if(r.y>H){r.y=-10;r.x=Math.random()*W*1.1}ctx.moveTo(r.x,r.y);ctx.lineTo(r.x+3,r.y-14)}ctx.stroke()}
+ for(const q of G.parts){ctx.fillStyle=q.c;ctx.globalAlpha=Math.min(1,q.life*2);ctx.fillRect(q.x-2,q.y-2,4,4)}ctx.globalAlpha=1;
+ ctx.textAlign='center';ctx.font='800 16px Nunito';for(const q of G.pops){ctx.globalAlpha=Math.min(1,q.life);ctx.lineWidth=4;ctx.strokeStyle='#0a0c30';ctx.strokeText(q.t,q.x,q.y);ctx.fillStyle=q.c;ctx.fillText(q.t,q.x,q.y)}ctx.globalAlpha=1;
+ const t=nearThing();if(t&&G.phase!=='menu'){ctx.font='800 14px Nunito';const label=t.kind==='npc'?`${t.who} the ${t.role}`:t.kind==='bell'?'Church bell':'Loot chest';const tw=ctx.measureText(label).width+16;ctx.fillStyle='#0a0c30dd';ctx.fillRect(t.x-tw/2,t.y+22,tw,22);ctx.fillStyle='#ffc83d';ctx.fillText(label,t.x,t.y+38)}
+ if(G.phase!=='menu')hud()}
+function pill(x,y,w,txt,col){ctx.fillStyle='#0a0c30d9';ctx.beginPath();ctx.roundRect(x,y,w,34,10);ctx.fill();ctx.fillStyle=col;ctx.textAlign='left';ctx.font='800 17px Nunito';ctx.fillText(txt,x+12,y+23)}
+function hud(){ctx.save();
+ pill(10,10,128,'Wood: '+G.wood,'#ffc83d');
+ if(G.phase!=='day'){const f=flood();ctx.fillStyle='#0a0c30d9';ctx.beginPath();ctx.roundRect(146,10,200,34,10);ctx.fill();ctx.fillStyle='#9fc8ff';ctx.font='800 14px Nunito';ctx.textAlign='left';ctx.fillText('Flood',156,32);ctx.fillStyle='#2a2f6a';ctx.fillRect(204,20,132,14);ctx.fillStyle=f<.5?'#5aa0ff':f<.8?'#ffc83d':'#ff7a6a';ctx.fillRect(204,20,132*Math.min(1,f),14);
+  // sunrise track
+  const p=Math.min(1,G.t/G.dur);ctx.fillStyle='#0a0c30d9';ctx.beginPath();ctx.roundRect(W-250,10,240,34,10);ctx.fill();ctx.fillStyle='#2a2f6a';ctx.fillRect(W-240,22,180,10);ctx.fillStyle='#a46bff';ctx.fillRect(W-240,22,180*p,10);
+  ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(W-240+180*p,27,7,0,7);ctx.fill();ctx.fillStyle='#ffc83d';ctx.font='800 13px Nunito';ctx.fillText('Dawn',W-52,32);
+  if(G.chests.some(c=>!c.open)){pill(354,10,150,'Chest waiting!','#ffc83d')}}
+ else{pill(146,10,214,`Night ${G.n+1}: Day time`,'#fff');const r=G.npcs.filter(n=>n.read).length;pill(W-170,10,160,`News heard: ${r}/3`,r===3?'#4be08a':'#fff')}
+ if(G.build)pill(W/2-80,H-90,160,'BUILD MODE','#8fd0ff');
+ ctx.font='700 16px Nunito';const tw=Math.min(W-20,ctx.measureText(G.hint).width+28);ctx.fillStyle='#0a0c30e6';ctx.beginPath();ctx.roundRect(W/2-tw/2,H-46,tw,34,10);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(G.hint,W/2,H-23);
+ ctx.restore()}
+
+/* ---------- loop ---------- */
+let last=0,running=true;
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;const tm=ts/1000;
+ if(G){if(G.phase==='day'||G.phase==='night'){if(ov.hidden&&running)update(dt)}else if(G.phase==='menu')demo(dt);draw(tm,ov.hidden&&running?dt:0)}
+ requestAnimationFrame(frame)}
+function demo(dt){for(const s of G.sprites){s.wob+=dt*3}}
+
+/* ---------- overlays ---------- */
+function show(html,esc,clear){ov.innerHTML=`<div class="card" role="dialog" aria-modal="true">${html}</div>`;ov.hidden=false;ov.className='ov'+(clear?' clear':'');ov.dataset.esc=esc||'';const f=ov.querySelector('button');f&&f.focus({preventScroll:true});ov.scrollTop=0}
+function hide(){ov.hidden=true;ov.innerHTML=''}
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b){const fn=ACT[b.dataset.do];fn&&fn(b.dataset.arg,b)}});
+const ACT={};
+window.__esc=()=>{hide()};
+const starStr=n=>'★'.repeat(n)+`<i>${'★'.repeat(3-n)}</i>`;
+
+function title(){
+ G=newDemo();
+ show(`<h2>Flood Night: Wellington 1500</h2>
+ <p>It's 1500. The river is rising and the <b>Gloops</b> (mud creatures) crawl out at night. By day you can hear the village news and collect wood. By night you can build walls and zap Gloops until dawn.</p>
+ <p class="muted">Loot chests have history questions inside. Wrong answers never lose you anything. You just see the right answer.</p>
+ <h3>How do you want to play?</h3>
+ <div class="row"><button class="big" data-do="mode" data-arg="calm">Calm mode</button><button class="big alt" data-do="mode" data-arg="action">Action mode</button></div>
+ <p class="muted" style="font-size:15px;margin-top:10px">Calm: slower Gloops, softer screen, less rain. Action: faster and darker. You can switch at any time with the button at the top.</p>`,null,true)}
+ACT.mode=a=>{save.calm=a==='calm';save.chosen=true;store();syncBar();nightMap()};
+function newDemo(){newGame(0);const g=G;g.phase='menu';g.p.x=480;g.p.y=250;g.face={x:.3,y:-1};
+ [[7,4],[8,4],[9,4],[10,4],[11,4],[4,6],[5,6]].forEach(([cx,cy])=>g.walls.set(key(cx,cy),{cx,cy,hp:100,max:100}));g.walls.get('9,4').hp=45;
+ [[300,160],[420,135],[560,140],[700,190],[150,200],[820,240]].forEach(([x,y],i)=>g.sprites.push({x,y,r:15,hp:i%2+1,wob:i,tg:g.bld[2]}));
+ g.chests.push({x:640,y:330,open:false});g.bolts.push({x:430,y:200,vx:-300,vy:-300,life:9});g.bld[1].hp=26;return g}
+
+function nightMap(){if(G&&G.phase!=='menu')G=newDemo();
+ const next=save.stars.findIndex(s=>s===0);
+ show(`<h2>Choose a night</h2><p>You can play any night, in any order. The green one is a good next step.</p>
+ <div class="nights">${NIGHTS.map((n,i)=>`<button class="nc${i===next?' next':''}" data-do="play" data-arg="${i}"><span class="n">Night ${i+1}</span>${n.name}<br><span class="s">${starStr(save.stars[i])}</span></button>`).join('')}
+ <button class="nc paper" data-do="paper"><span class="n">The Tudor Times</span>Make your own front page about the flood</button></div>
+ <div class="row"><button class="big alt" data-do="controls">How to play</button><button class="big alt" data-do="journalBtn">Fact journal</button></div>`,null,true)}
+ACT.play=a=>{hide();newGame(+a);syncBar();dayIntro()};
+ACT.paper=()=>paper();ACT.journalBtn=()=>journal(nightMap);ACT.map=()=>nightMap();ACT.close=()=>hide();
+ACT.controls=()=>show(`<h2>How to play</h2>
+ <div class="keys"><span><kbd>W A S D</kbd> or arrows</span><span>Walk</span><span><kbd>E</kbd></span><span>Talk, open chests, ring the bell</span><span><kbd>Space</kbd></span><span>Zap the nearest Gloop (aims for you)</span><span>Mouse click</span><span>Zap where you click</span><span><kbd>B</kbd></span><span>Build mode on or off. Then Space or click places a wall (10 wood)</span><span><kbd>P</kbd></span><span>Pause any time</span><span><kbd>J</kbd></span><span>Fact journal</span></div>
+ <p class="muted">On a tablet or phone, use the joystick and the Use, Build and Zap buttons under the game.</p>
+ <p>Gloops walk to the houses. Walls block them, but they chew walls slowly. Each Gloop you zap gives 2 wood.</p>
+ <div class="row"><button class="big" data-do="map">Back</button></div>`);
+
+function dayIntro(){const n=NIGHTS[G.n];G.phase='day';
+ show(`<h2>Night ${G.n+1}: ${n.name}</h2><p>It's daytime in Wellington. Nothing can hurt you in the day.</p>
+ <p>Here's what you could do:</p><ul><li>Talk to the 3 villagers with a gold <b>!</b> to hear the news</li><li>Pick up wood piles (you have ${G.wood} wood)</li><li>Ring the <b>church bell</b> when you want the night to start</li></ul>
+ <div class="row"><button class="big" data-do="close">Let's go</button></div>`)}
+function factCard(n){n.read=true;save.read[G.n+'-'+n.i]=1;store();sfx.pick();
+ show(`<div class="npc"><div class="av" style="background:${n.c}"></div><div><h2 style="margin:0">${n.who}</h2><span class="muted">the ${n.role}</span></div></div>
+ <p class="fact">${n.t}</p><p>Key word: <span class="word">${n.w}</span></p><p class="muted" style="font-size:15px">This is saved in your journal.</p>
+ <div class="row"><button class="big" data-do="close">Got it</button></div>`,'__esc')}
+function bellAsk(){const left=G.npcs.filter(n=>!n.read).length;
+ show(`<h2>Ring the bell?</h2><p>Ringing the bell starts the night. The Gloops will come out until dawn (about ${Math.round(G.dur/60*10)/10>1?'a minute and a bit':'a minute'}).</p>
+ ${left?`<p class="muted">${left} villager${left>1?'s':''} still ${left>1?'have':'has'} news. Their news helps with the loot chest questions. Up to you!</p>`:''}
+ <p>You have <b>${G.wood} wood</b>, enough for ${Math.floor(G.wood/10)} wall${Math.floor(G.wood/10)===1?'':'s'}.</p>
+ <div class="row"><button class="big" data-do="startNight">Ring it</button><button class="big alt" data-do="close">Not yet</button></div>`,'__esc')}
+ACT.startNight=()=>{hide();sfx.bell();G.phase='night';G.t=0;G.spawnT=3;G.piles.forEach(p=>p.got=1);popup(480,300,'Night falls...','#c9b6ff')};
+function openChest(c){c.open=true;sfx.chest();const q=G.qOrder[G.qi++%G.qOrder.length];ask(q,ok=>{
+ G.asked++;if(ok){G.right++;G.wood+=30;G.triple=12;popup(G.p.x,G.p.y-40,'+30 wood, Triple Zap!','#ffc83d')}else{G.wood+=10;popup(G.p.x,G.p.y-40,'+10 wood','#ffc83d')}})}
+function ask(q,done,bonus){const opts=shuffle(q.a.map((t,i)=>({t,ok:i===0})));const fact=NIGHTS[G.n].facts[q.f];
+ show(`<h2>${bonus?'Bonus chest':'Loot chest'}</h2><p style="font-size:21px;font-weight:800">${q.q}</p>
+ <div id="opts">${opts.map((o,i)=>`<button class="choice" data-do="ans" data-arg="${i}">${o.t}</button>`).join('')}</div>
+ <div id="after"></div><div class="row" id="hintrow"><button class="big alt" data-do="hint">Show me a clue</button></div>`);
+ ACT.hint=(a,b)=>{b.parentNode.innerHTML=`<p class="fact" style="font-size:18px;width:100%">${fact.who}: ${fact.t}</p>`};
+ ACT.ans=a=>{const o=opts[+a];const bs=ov.querySelectorAll('.choice');bs.forEach((b,i)=>{b.disabled=true;b.dataset.do='';if(opts[i].ok)b.classList.add('right');else if(i===+a)b.classList.add('wrong')});
+  $('#hintrow').remove();
+  if(o.ok){sfx.good();$('#after').innerHTML=`<p><span class="loot leg">Legendary loot</span> <b>Correct!</b> ${q.why}</p>${bonus?'':'<p>You got <b>+30 wood</b> and <b>Triple Zap</b> for 12 seconds.</p>'}<div class="row"><button class="big" data-do="close">Back to it</button></div>`}
+  else{sfx.soft();$('#after').innerHTML=`<p><span class="loot com">Loot</span> Not this time. The answer is in green: <b>${q.a[0]}</b>.</p><p>${q.why}</p>${bonus?'':'<p>You still got <b>+10 wood</b>.</p>'}<div class="row"><button class="big" data-do="close">Back to it</button></div>`}
+  ov.querySelector('#after button').focus();done(o.ok)}}
+
+function endNight(survived){if(G.phase!=='night')return;G.phase='done';
+ const f=flood();const left=G.chests.filter(c=>!c.open).length+(G.chestTimes.length-G.cIdx);
+ let st=survived?1:0;if(survived&&f<.5)st++;if(G.asked&&G.right===G.asked&&!left)st++;if(!survived&&G.right>0)st=1;
+ save.stars[G.n]=Math.max(save.stars[G.n],st);store();sfx.good();
+ const pct=Math.round((1-f)*100);
+ show(`<h2>${survived?'Dawn! You made it.':'The water got in this time'}</h2>
+ <p class="stars">${starStr(st)}</p>
+ <p>${survived?`The village is <b>${pct}% dry</b>.`:'The Gloops flooded the village. That happens! Walls near the river help a lot.'}</p>
+ <p>Gloops zapped: <b>${G.zaps}</b> &nbsp; Questions right: <b>${G.right} of ${G.asked}</b></p>
+ ${left?`<p class="muted">There ${left>1?'are':'is'} ${left} chest${left>1?'s':''} you didn't open. You could open ${left>1?'them':'it'} now for practice.</p><div class="row"><button class="big alt" data-do="bonus" data-arg="${left}">Open bonus chest</button></div>`:''}
+ <div class="row">${G.n<4?`<button class="big" data-do="play" data-arg="${G.n+1}">Next night</button>`:`<button class="big" data-do="paper">Make my Tudor Times front page</button>`}
+ <button class="big alt" data-do="play" data-arg="${G.n}">Play this night again</button><button class="big alt" data-do="map">All nights</button></div>`)}
+ACT.bonus=a=>{let n=+a;const go=()=>{const q=G.qOrder[G.qi++%G.qOrder.length];ask(q,ok=>{G.asked++;if(ok)G.right++;n--;
+  const r=ov.querySelector('#after .row');r.innerHTML=n>0?`<button class="big" data-do="bonusNext">Next bonus chest</button><button class="big alt" data-do="results">Done</button>`:`<button class="big" data-do="results">Done</button>`},true)};
+ ACT.bonusNext=go;ACT.results=()=>{G.phase='night';G.chests.forEach(c=>c.open=true);G.cIdx=G.chestTimes.length;endNight(flood()<1)};go()};
+
+function pause(){if(!G||G.phase==='menu'||G.phase==='done')return;if(!ov.hidden)return;
+ show(`<h2>Paused</h2><p>Take as long as you like. Nothing moves while this is open.</p>
+ <div class="row"><button class="big" data-do="close">Carry on</button><button class="big alt" data-do="journalBtn2">Fact journal</button><button class="big alt" data-do="controls2">How to play</button><button class="big alt" data-do="map">All nights</button></div>`,'__esc')}
+ACT.journalBtn2=()=>journal(pause);
+ACT.controls2=()=>{ACT.controls();ov.querySelector('[data-do=map]').dataset.do='close'};
+function journal(back){if(G&&G.phase!=='menu'&&!ov.hidden&&!back)return;
+ const any=Object.keys(save.read).length;
+ window.__jback=back||hide;
+ show(`<h2>Fact journal</h2>${any?'':'<p class="muted">Empty so far. Villagers\' news is saved here when you talk to them.</p>'}
+ ${NIGHTS.map((n,i)=>{const fs=n.facts.filter((f,j)=>save.read[i+'-'+j]);return fs.length?`<h3>Night ${i+1}: ${n.name}</h3><ul class="journal">${fs.map(f=>`<li>${f.t} <span class="word">${f.w}</span></li>`).join('')}</ul>`:''}).join('')}
+ <div class="row"><button class="big" data-do="jback">Close</button></div>`,'__jback')}
+ACT.jback=()=>window.__jback();
+
+/* ---------- Tudor Times builder ---------- */
+const PAPER={heads:['Wild Water Wrecks Wellington!','Furious Floods Flatten Farms!','Priests\' Problems Bring Perilous Puddles!','Soggy Shropshire Sinks!'],
+ dmg:[['Houses were flooded up to the windows',1],['Crops in the fields were ruined',1],['Sheep and pigs were swept away',1],['The market stalls were washed down the river',1],['Cars floated down the high street',0,'No cars in 1500! Try horses and carts instead.']],
+ why:[['God controls everything, so the flood shows God is angry',1],['Some priests cannot read or write, so they cannot say mass',1],['The Pope sells church jobs for money: corruption!',1],['The Pope has children, even though priests should not',1],['The vicar forgot to charge his phone',0,'No phones in 1500! Pick something a Tudor person would say.']],
+ blame:['The corrupt priests','The Pope in Rome','The whole corrupt church'],
+ who:['Agnes the baker','Old Tom the farmer','Will the shepherd','Alice the weaver'],
+ quotes:['The water came up to my door! God is punishing us for the greedy priests.','My sheep are gone and my crops are ruined. The church has made God angry!','Our priest cannot even read the Bible. No wonder God sent this flood!']};
+function paper(){const s=save.paper||{h:0,own:'',d:[0,1],y:[0,1,2],b:2,w:0,q:0,ownq:''};
+ const ck=(arr,key)=>arr.map((o,i)=>`<label class="opt"><input type="checkbox" data-k="${key}" value="${i}" ${s[key].includes(i)?'checked':''}><span>${o[0]}${!o[1]&&s[key].includes(i)?`<span class="note" style="display:block;margin:4px 0 0">${o[2]}</span>`:''}</span></label>`).join('');
+ const rd=(arr,key)=>arr.map((o,i)=>`<label class="opt"><input type="radio" name="${key}" data-k="${key}" value="${i}" ${s[key]===i?'checked':''}><span>${o}</span></label>`).join('');
+ show(`<h2>The Tudor Times</h2><p>Pick the bits you like and your front page builds itself. You can copy the words into your class newspaper.</p>
+ <h3>1. Headline</h3><p class="muted">Catchy, with alliteration (words that start with the same sound).</p>${rd(PAPER.heads,'h')}
+ <label class="opt"><input type="radio" name="h" data-k="h" value="-1" ${s.h===-1?'checked':''}><span>My own: <input type="text" id="ownH" value="${esc(s.own)}" placeholder="Type your own headline"></span></label>
+ <h3>2. What damage did the flood cause?</h3>${ck(PAPER.dmg,'d')}
+ <h3>3. Why did people blame the church?</h3>${ck(PAPER.why,'y')}
+ <h3>4. Who was to blame (in 1500)?</h3>${rd(PAPER.blame,'b')}
+ <h3>5. Eyewitness interview</h3>${rd(PAPER.who,'w')}<p class="muted">What did they say?</p>${rd(PAPER.quotes,'q')}
+ <label class="opt"><input type="radio" name="q" data-k="q" value="-1" ${s.q===-1?'checked':''}><span>My own: <input type="text" id="ownQ" value="${esc(s.ownq)}" placeholder="Type your own quote"></span></label>
+ <div class="row"><button class="big" data-do="build">Build my front page</button><button class="big alt" data-do="map">All nights</button></div>`);
+ ov.querySelector('.card').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=+e.target.value;
+  if(e.target.type==='checkbox'){s[k]=s[k].filter(x=>x!==v);if(e.target.checked)s[k].push(v);s[k].sort();save.paper=s;store();const sc=ov.scrollTop;paper();ov.scrollTop=sc}else{s[k]=v;save.paper=s;store()}});
+ ov.querySelector('.card').addEventListener('input',e=>{if(e.target.id==='ownH'){s.own=e.target.value;s.h=-1;ov.querySelector('input[name=h][value="-1"]').checked=true}if(e.target.id==='ownQ'){s.ownq=e.target.value;s.q=-1;ov.querySelector('input[name=q][value="-1"]').checked=true}save.paper=s;store()});
+ ACT.build=()=>front(s)}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function lc(t){return t.charAt(0).toLowerCase()+t.slice(1)}
+function list(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+function front(s){const head=s.h===-1?(s.own.trim()||'Wild Water Wrecks Wellington!'):PAPER.heads[s.h];
+ const dm=s.d.filter(i=>PAPER.dmg[i][1]).map(i=>lc(PAPER.dmg[i][0])),wy=s.y.filter(i=>PAPER.why[i][1]).map(i=>lc(PAPER.why[i][0]));
+ const who=PAPER.who[s.w],quote=s.q===-1?(s.ownq.trim()||PAPER.quotes[0]):PAPER.quotes[s.q];
+ const sen=t=>t.charAt(0).toUpperCase()+t.slice(1)+(/[.!?]$/.test(t)?'':'.');
+ const p1=`Terrible floods have hit the town of Wellington. ${dm.length?sen(list(dm)):'The damage is very bad.'}`;
+ const p2=`Many people believe God sent the flood to punish them. ${wy.map(sen).join(' ')}`;
+ const p3=`So who is to blame? Many in Wellington say it is ${lc(PAPER.blame[s.b])}. People are now criticising the church. This is called anti-clericalism.`;
+ const p4=`"${quote.replace(/[.]$/,',')}" said ${who}.`;
+ const txt=`THE TUDOR TIMES\n${head}\n\n${p1}\n\n${p2}\n\n${p3}\n\n${p4}`;
+ show(`<div class="paperbox"><div class="mast"><small>Wellington Issue</small><b>THE TUDOR TIMES</b></div><div class="meta"><span>Price: one penny</span><span>December 1500</span></div>
+ <div class="hl">${esc(head)}</div>
+ <div class="cols"><div><p>${esc(p1)}</p><p>${esc(p2)}</p><p class="q">${esc(p4)}</p></div>
+ <div>${floodSVG()}<p class="cap">Houses under water by the river in Wellington.</p><p>${esc(p3)}</p></div></div></div>
+ <p class="muted" style="margin-top:12px">For your class newspaper, you could copy these words and draw your own picture of the flood.</p>
+ <div class="row"><button class="big" data-do="copy">Copy the words</button><button class="big alt" data-do="paperBack">Change my answers</button><button class="big alt" data-do="map">All nights</button></div><p id="cmsg" class="muted"></p>`);
+ ACT.copy=()=>{const m=$('#cmsg');try{navigator.clipboard?.writeText(txt).then(()=>m.textContent='Copied! You can paste it now.',()=>m.textContent='Copying didn\'t work here. You can read the words above instead.')??(m.textContent='Copying didn\'t work here. You can read the words above instead.')}catch(e){m.textContent='Copying didn\'t work here. You can read the words above instead.'}};
+ ACT.paperBack=()=>paper()}
+function floodSVG(){return `<svg viewBox="0 0 300 160" role="img" aria-label="Drawing of Tudor houses in flood water"><rect width="300" height="160" fill="#d8c9a5"/>
+ ${[20,110,200].map((x,i)=>`<g><rect x="${x}" y="${60-i*6}" width="76" height="70" fill="#efe3c4" stroke="#2b2013" stroke-width="3"/><path d="M${x-6} ${62-i*6}L${x+38} ${28-i*6}L${x+82} ${62-i*6}Z" fill="#6b5030" stroke="#2b2013" stroke-width="2"/><path d="M${x+25} ${60-i*6}V${130}M${x+50} ${60-i*6}V130M${x} ${60-i*6}L${x+25} 130" stroke="#2b2013" stroke-width="3"/></g>`).join('')}
+ <path d="M0 108 Q25 100 50 108 T100 108 T150 108 T200 108 T250 108 T300 108 V160 H0Z" fill="#6f5a3c"/><path d="M0 120 Q25 113 50 120 T100 120 T150 120 T200 120 T250 120 T300 120" stroke="#e8dcc0" stroke-width="2" fill="none"/></svg>`}
+
+/* ---------- bar ---------- */
+function syncBar(){$('#bSound').textContent='Sound: '+(save.sound?'on':'off');$('#bSound').setAttribute('aria-pressed',save.sound);$('#bMode').textContent=save.calm?'Calm mode':'Action mode';
+ if(G&&G.phase==='day'){G.calm=save.calm;G.dur=save.calm?70:85}else if(G)G.calm=save.calm}
+$('#bSound').onclick=()=>{save.sound=!save.sound;store();syncBar();sfx.pick()};
+$('#bMode').onclick=()=>{save.calm=!save.calm;store();syncBar()};
+$('#bPause').onclick=()=>{if(!G||G.phase==='menu'||G.phase==='done'){nightMap();return}pause()};
+$('#bJournal').onclick=()=>{if(ov.hidden)journal();else if(!G||G.phase==='menu')journal(nightMap)};
+document.querySelectorAll('.tb,#tbtns button').forEach(b=>b.addEventListener('click',()=>b.blur()));
+function fitStage(){const w=$('#wrap'),st=$('#stage');const cw=w.clientWidth-32,ch=w.clientHeight-16;const s=Math.min(cw,ch*1.6);st.style.width=Math.max(200,s)+'px'}
+addEventListener('resize',fitStage);new ResizeObserver(fitStage).observe($('#wrap'));
+{const dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+const start=()=>{syncBar();fitStage();if(save.chosen){G=newDemo();nightMap()}else title();requestAnimationFrame(frame)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start();
+}
+</script>
