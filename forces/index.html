@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+<title>Force Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and low-pressure for an autistic Year 7 learner
+   IDEA a science lab bench of "missions": one question at a time, a picture that moves when you're right
+   PICTURE the force diagram scene drawn large (car, bike, rocket, face) with red force arrows and a purple resultant
+   COLOUR soft sage ground, deep green ink, force red, resultant purple, warm star yellow
+   TYPE Lexend (made for easy reading) throughout
+   LAYOUT laptop: scene left, one question right; phone: scene then question stacked */
+:root{color-scheme:light dark;--bg:light-dark(#e7f1ec,#0f1d1a);--panel:light-dark(#ffffff,#172a26);--ink:light-dark(#12302a,#e6f1ed);--muted:light-dark(#4a635c,#a3bbb3);--line:light-dark(#c4d8cf,#2d4640);--accent:light-dark(#1d6f8f,#6cc6e8);--accent-ink:light-dark(#ffffff,#08202a);--ok:light-dark(#1d8a58,#4fd39a);--okbg:light-dark(#dcf3e6,#173d2c);--soft:light-dark(#fff4d6,#3a321a);--star:#f2b632;--force:#d63a2f;--res:#6b3fd0}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:18px 8px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h1 small{display:block;font-size:16px;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:6px}
+.prefs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stars{display:flex;align-items:center;gap:6px;font-weight:700;padding:8px 14px;background:var(--panel);border:2px solid var(--line);border-radius:999px;white-space:nowrap}
+.stars svg{width:24px;height:24px}
+.btn{min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn:focus-visible,.key:focus-visible,.dirb:focus-visible,.opt:focus-visible,.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{min-height:40px;padding:4px 12px;font-size:15px}
+.btn.ghost{background:transparent}
+.btn[aria-pressed=true]{background:var(--okbg);border-color:var(--ok)}
+main{padding-block:8px 48px}
+.lq{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px 20px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px 28px;align-items:center;margin-bottom:22px}
+.lq h2{font-size:clamp(22px,3vw,28px);line-height:1.15;margin:0 0 6px}
+.lq p{margin:0;color:var(--muted)}
+.rules{display:grid;gap:8px}
+.rule{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.rule svg{width:120px;height:40px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;text-align:left;padding:0;border:2px solid var(--line);border-radius:18px;background:var(--panel);overflow:hidden}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .pic{background:#dff0f7;height:130px;display:block}
+.card .pic svg{width:100%;height:100%}
+.card .txt{padding:12px 16px 16px;display:grid;gap:4px}
+.card b{font-size:20px;line-height:1.2}
+.card span{color:var(--muted);font-size:15px}
+.prog{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.prog i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.prog i.on{background:var(--star);border-color:var(--star)}
+.mbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
+.mbar h2{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1;letter-spacing:-.01em}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dots button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--panel);font-size:13px;font-weight:600;padding:0}
+.dots button.on{background:var(--star);border-color:var(--star);color:#3a2a00}
+.dots button.cur{outline:3px solid var(--accent);outline-offset:1px}
+.play{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+.stage{display:grid;gap:10px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tools .sw{width:40px;height:40px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--line);padding:0}
+.tools .sw.sel{box-shadow:0 0 0 3px var(--accent)}
+.tools .ic{display:inline-flex;align-items:center;gap:6px}
+.tools .ic svg{width:20px;height:20px}
+.scene{position:relative;aspect-ratio:15/8;border-radius:18px;overflow:hidden;background:#dff0f7;border:2px solid var(--line)}
+.scene>svg,.scene>canvas{position:absolute;inset:0;width:100%;height:100%}
+.scene>canvas{pointer-events:none;touch-action:none}
+.scene.inking>canvas{pointer-events:auto;cursor:crosshair}
+.scene.inking{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.lbl{font:600 17px Lexend,sans-serif;fill:#12302a;paint-order:stroke;stroke:#eef8fb;stroke-width:5px;stroke-linejoin:round}
+.lbl.r{fill:var(--res)}
+.lbl.m{fill:#1f5fc4}
+.cap{font:600 18px Lexend,sans-serif;fill:#12302a}
+.fade{opacity:0;transition:opacity .6s}
+.fade.show{opacity:1}
+.meter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--muted)}
+.meter i{flex:1 1 140px;height:14px;border-radius:7px;background:var(--panel);border:2px solid var(--line);overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--ok);border-radius:7px}
+.meter em{font-style:normal;font-weight:600;color:var(--ink);min-width:9em}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:14px}
+.panel h3{margin:0;font-size:21px;line-height:1.25}
+.qtitle{margin:0;color:var(--muted);font-size:15px}
+.ask{display:grid;gap:12px}
+.opts{display:grid;gap:8px}
+.opt{min-height:54px;text-align:left;padding:10px 16px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-weight:600}
+.opt:hover{border-color:var(--accent)}
+.opt.no,.key.no,.dirb.no{border-style:dashed;opacity:.55}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tiles .opt{text-align:center;font-size:20px}
+.dirs{display:grid;grid-template-columns:repeat(3,minmax(0,92px));gap:8px;justify-content:start}
+.dirb{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-size:13px;font-weight:600}
+.dirb svg{width:46px;height:46px}
+.dirb:hover,.key:hover{border-color:var(--accent)}
+.numshow{font-size:30px;font-weight:700;padding:6px 14px;border:2px solid var(--line);border-radius:14px;min-height:56px;display:flex;align-items:center;gap:8px;max-width:240px}
+.numshow span{min-width:3ch;border-bottom:3px solid var(--accent)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,72px));gap:8px}
+.key{min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-size:22px;font-weight:600}
+.key.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:17px}
+.fb{margin:0;min-height:1.5em;color:var(--muted)}
+.fb.tip{background:var(--soft);color:var(--ink);padding:10px 14px;border-radius:12px}
+.help{display:flex;gap:8px;flex-wrap:wrap}
+.donestep{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:14px;background:var(--okbg)}
+.donestep small{display:block;color:var(--muted);font-size:14px}
+.donestep svg{width:28px;height:28px}
+.explain{background:var(--okbg);border-radius:14px;padding:14px 16px}
+.explain p{margin:6px 0 0}
+.work{font-size:22px;font-weight:700}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.checks button{width:100%;text-align:left;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel)}
+.checks button i{width:24px;height:24px;border-radius:6px;border:2px solid var(--line);flex:none}
+.checks button[aria-pressed=true] i{background:var(--ok);border-color:var(--ok)}
+.navq{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.navq span{color:var(--muted)}
+.lab{display:grid;gap:14px}
+.slider{display:grid;gap:4px}
+.slider label{display:flex;justify-content:space-between;font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--force)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:600;z-index:5}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr)}.lq{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lbl{font-size:25px}.cap{font-size:24px}}
+@media(max-width:480px){.keys{grid-template-columns:repeat(3,minmax(0,1fr))}.dirs{grid-template-columns:repeat(3,minmax(0,1fr))}.tools .ic:not(#drawB) span{display:none}}
+@media(prefers-reduced-motion:reduce){.card:hover{transform:none}.fade{transition:none}}
+</style>
+
+<header class="wrap">
+  <div class="top">
+    <h1>Force Lab<small>Resultant forces · Year 7 · Pick any mission, in any order</small></h1>
+    <div class="prefs">
+      <div class="stars" title="Questions finished"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z" fill="#f2b632" stroke="#b07c00" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starN">0</span></div>
+      <button class="btn small" id="soundB" aria-pressed="false">Sound</button>
+      <button class="btn small" id="calmB" aria-pressed="false">Calm motion</button>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const INK='#1b2b27';
+let saved={};try{saved=JSON.parse(localStorage.getItem('forcelab.v1')||'{}')}catch(e){}
+const S={done:saved.done||{},sound:!!saved.sound,calm:!!saved.calm};
+const save=()=>{try{localStorage.setItem('forcelab.v1',JSON.stringify(S))}catch(e){}};
+const range=(a,b,s)=>{const r=[];for(let x=a;x<=b;x+=s)r.push(x);return r};
+const sumD=(F,d)=>F.filter(f=>f.d==d).reduce((s,f)=>s+f.v,0);
+
+/* ---------- drawing helpers ---------- */
+const COL={fo:'#d63a2f',re:'#6b3fd0',md:'#1f5fc4'};
+function arr(x1,y1,x2,y2,c='fo',w=10){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,h=Math.min(24,L*.55),bx=x2-ux*h,by=y2-uy*h,px=-uy,py=ux,k=w*1.35;
+  return `<line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${COL[c]}" stroke-width="${w}"/><polygon points="${x2},${y2} ${bx+px*k},${by+py*k} ${bx-px*k},${by-py*k}" fill="${COL[c]}"/>`}
+const txt=(s,x,y,cls='',a='middle')=>`<text class="lbl ${cls}" x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+const wheel=(x,y)=>`<circle cx="${x}" cy="${y}" r="14" fill="${INK}"/><circle cx="${x}" cy="${y}" r="5" fill="#cfd8d5"/>`;
+function person(x,f,pose){const P=pose=='back'?[x-f*16,-40,x-f*22,-54,x+f*14,-14,x+f*18,30,x-f*6,30]:[x+f*14,-38,x+f*20,-52,x+f*46,-26,x-f*20,30,x+f*4,30];
+  const[sx,sy,hx,hy,ax,ay,a,b,c,d]=P;
+  return `<path d="M${x} 0L${sx} ${sy}L${ax} ${ay}M${x} 0L${a} ${b}M${x} 0L${c} ${d}" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${hx}" cy="${hy}" r="10" fill="${INK}"/>`}
+const OBJ={
+ car:{e:{l:-82,r:82,t:-41,b:34},g:()=>`<path d="M-82 20V2q0-12 14-15l26-5 22-23h50l24 23 16 3q12 3 12 15v20z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M-14-19l13-17h13v17zM18-36h14l16 17H18z" fill="#bfe3f2" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>${wheel(-48,20)}${wheel(48,20)}`},
+ bike:{e:{l:-60,r:60,t:-66,b:48},g:()=>`<g fill="none" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round"><circle cx="-36" cy="26" r="22" stroke-width="4"/><circle cx="38" cy="26" r="22" stroke-width="4"/><path d="M-36 26H-4L-16-4H26L38 26M-4 26L26-4M-16-4l-3-9M26-4l-3-12h9" stroke-width="4"/><path d="M-18-16L4-44L26-16M-18-16L2 8L-4 26" stroke-width="7"/></g><circle cx="10" cy="-55" r="10" fill="${INK}"/><path d="M-1-58a12 11 0 0 1 24-2z" fill="#e5533d" stroke="${INK}" stroke-width="2"/>`},
+ rocketUp:{e:{l:-24,r:24,t:-50,b:62},g:()=>`<path d="M-9 32Q0 66 9 32z" fill="#ff9a2e"/><path d="M-5 32Q0 52 5 32z" fill="#ffd34d"/><path d="M-13 14L-24 34L-13 30zM13 14L24 34L13 30z" fill="#e5533d" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M0-50Q14-34 13-18V32H-13V-18Q-14-34 0-50z" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cy="-12" r="6" fill="#bfe3f2" stroke="${INK}" stroke-width="2.5"/><rect x="-13" y="12" width="26" height="6" fill="#2f6fd6"/>`},
+ rocketDown:{e:{l:-24,r:24,t:-62,b:50},g:()=>`<g transform="rotate(180)">${OBJ.rocketUp.g()}</g>`},
+ face:{e:{l:-30,r:30,t:-38,b:38},g:()=>`<ellipse rx="30" ry="38" fill="#dcdfe0" stroke="#6b7270" stroke-width="3"/><circle cx="-10" cy="-10" r="4" fill="#6b7270"/><circle cx="10" cy="-10" r="4" fill="#6b7270"/><path d="M-14 12Q0 26 14 12" fill="none" stroke="#6b7270" stroke-width="3" stroke-linecap="round"/>`},
+ boat:{e:{l:-100,r:100,t:-34,b:30},g:()=>`<rect x="-42" y="-34" width="70" height="30" rx="4" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="-32" y="-26" width="16" height="12" fill="#bfe3f2"/><rect x="-6" y="-26" width="16" height="12" fill="#bfe3f2"/><path d="M-100-4H100L78 30H-78z" fill="#d06a2c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`},
+ para:{e:{l:-72,r:72,t:-104,b:76},g:()=>`<g stroke="${INK}" stroke-width="2"><line x1="-70" y1="-40" x2="0" y2="22"/><line x1="-35" y1="-40" x2="0" y2="22"/><line x1="35" y1="-40" x2="0" y2="22"/><line x1="70" y1="-40" x2="0" y2="22"/></g><path d="M-72-40Q-70-104 0-104Q70-104 72-40Q54-50 36-40Q18-50 0-40Q-18-50-36-40Q-54-50-72-40z" fill="#ff8a3d" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M0 34V56L-8 76M0 56L8 76M-10 24L0 38L10 24" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cy="27" r="8" fill="${INK}"/>`},
+ tug:{e:{l:-140,r:140,t:-66,b:30},g:()=>`<path d="M-130-14H130" stroke="#a0743c" stroke-width="5"/><path d="M0-14v-18l14 7z" fill="#d63a2f"/>${person(-110,1,'back')}${person(110,-1,'back')}${txt('Dave',-110,56)}${txt('Pete',110,56)}`},
+ ball:{e:{l:-100,r:100,t:-64,b:30},g:()=>`${person(-75,1,'push')}${person(75,-1,'push')}<circle cy="-24" r="28" fill="#5b6770" stroke="${INK}" stroke-width="3"/>${txt('Ann',-80,56)}${txt('Beth',80,56)}`}
+};
+const SKY=['rocketUp','rocketDown','face','para'];
+
+function forceArrows(F,e,maxV,lab=true){let out='';const by={};
+ F.forEach(f=>(by[f.d]=by[f.d]||[]).push(f));
+ for(const d in by){const g=by[d],n=g.length;
+  g.forEach((f,k)=>{if(!f.v)return;const off=(k-(n-1)/2)*36,hor=d=='l'||d=='r',L=hor?30+130*f.v/maxV:22+78*f.v/maxV;let x1,y1,x2,y2;
+   if(d=='r'){x1=e.r+4;y1=y2=off;x2=x1+L}
+   if(d=='l'){x1=e.l-4;y1=y2=off;x2=x1-L}
+   if(d=='u'){x1=x2=off;y1=e.t-4;y2=y1-L}
+   if(d=='d'){x1=x2=off;y1=e.b+4;y2=y1+L}
+   out+=arr(x1,y1,x2,y2);
+   if(!lab)return;
+   if(hor)out+=k>0?txt(f.v+' N',x2+(d=='r'?8:-8),off+6,'',d=='r'?'start':'end'):txt(f.v+' N',(x1+x2)/2,off-14);
+   else out+=txt(f.v+' N',x1+16,(y1+y2)/2+6,'','start');
+  });}
+ return out}
+function resArrow(q){const e=OBJ[q.obj].e,r=q.res,d=q.rd;
+ if(!r)return txt('Resultant force: 0 N',0,e.t-22,'r');
+ const hor=d=='l'||d=='r';
+ if(hor){const L=30+130*r/q.maxV,y=e.t-34,s=d=='r'?1:-1;return arr(-s*L/2,y,s*L/2,y,'re',12)+txt('Resultant '+r+' N',0,y-18,'r')}
+ const L=22+78*r/q.maxV,x=e.r+80,s=d=='u'?-1:1;return arr(x,-s*L/2,x,s*L/2,'re',12)+txt('Resultant',x+16,-6,'r','start')+txt(r+' N',x+16,16,'r','start')}
+
+function scene(q){const o=OBJ[q.obj],e=o.e,ax=(q.anim&&q.anim.axis)||'h',GY=258;let cy,bg='';
+ if(q.obj=='boat'){cy=196;bg=`<rect y="${cy+12}" width="600" height="${308-cy}" fill="#5aa9d6"/><path d="M0 ${cy+12}${'q25-8 50 0t50 0'.repeat(6)}" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/>`}
+ else if(!SKY.includes(q.obj)){cy=GY-e.b;bg=`<rect y="${GY}" width="600" height="${320-GY}" fill="#9fcf8f"/><rect y="${GY}" width="600" height="4" fill="#5f8f58"/><g id="mv">${range(-120,720,60).map(x=>`<rect x="${x}" y="${GY+26}" width="30" height="6" rx="3" fill="#5f8f58"/>`).join('')}</g>`}
+ else{cy=160-(e.t+e.b)/2;bg=ax=='v'?`<g id="mv">${range(-100,420,50).map(y=>`<rect x="34" y="${y}" width="6" height="22" rx="3" fill="#b5d7e6"/><rect x="560" y="${y+25}" width="6" height="22" rx="3" fill="#b5d7e6"/>`).join('')}</g>`:`<g id="mv">${range(-120,720,60).map(x=>`<rect x="${x}" y="18" width="24" height="6" rx="3" fill="#b5d7e6"/><rect x="${x+30}" y="298" width="24" height="6" rx="3" fill="#b5d7e6"/>`).join('')}</g>`}
+ const arrows=q.F?forceArrows(q.F,e,q.maxV,q.lab!==false):'';
+ return `<svg viewBox="0 0 600 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${q.alt||'Force diagram'}"><rect width="600" height="320" fill="#dff0f7"/>${bg}${q.cap?`<text class="cap" x="18" y="${SKY.includes(q.obj)&&ax!='v'?50:32}">${q.cap}</text>`:''}<g id="objg" transform="translate(300 ${cy})" data-cy="${cy}">${o.g()}${arrows}${q.extra||''}<g id="res" class="fade">${q.steps&&q.F?resArrow(q):''}</g><g id="model" class="fade">${q.model||''}</g></g></svg>`}
+
+/* ---------- question data ---------- */
+const VEH={l:'backwards',r:'forwards',u:'up',d:'down',none:'no arrow'};
+const UDLR={l:'left',r:'right',u:'up',d:'down',none:'no arrow'};
+const sgn=d=>d=='r'||d=='u'?1:-1;
+function work(F){const out=[];
+ for(const[p,n]of[['r','l'],['u','d']]){const P=F.filter(f=>f.d==p).map(f=>f.v),N=F.filter(f=>f.d==n).map(f=>f.v);if(!P.length&&!N.length)continue;
+  const sp=P.reduce((a,b)=>a+b,0),sn=N.reduce((a,b)=>a+b,0),j=a=>a.length>1?`(${a.join(' + ')})`:a[0];
+  if(P.length&&N.length){const[A,B]=sp>=sn?[P,N]:[N,P];out.push(`${j(A)} − ${j(B)} = ${Math.abs(sp-sn)} N`)}
+  else{const A=P.length?P:N;out.push(A.length>1?`${A.join(' + ')} = ${sp+sn} N`:`${sp+sn} N`)}}
+ return out.join('<br>')}
+function calc(obj,F,o={}){
+ const x=sumD(F,'r')-sumD(F,'l'),y=sumD(F,'u')-sumD(F,'d'),res=Math.abs(x)||Math.abs(y),rd=x?(x>0?'r':'l'):y?(y>0?'u':'d'):'none';
+ const words=o.words||VEH,ds=new Set(F.map(f=>f.d)),hasH=ds.has('l')||ds.has('r'),hasV=ds.has('u')||ds.has('d'),opp=(ds.has('l')&&ds.has('r'))||(ds.has('u')&&ds.has('d'));
+ const hint=hasH&&hasV?'Up and down cancel each other out first. Then do left and right.':!res?'Look closely at the numbers. Are they the same size?':opp?'The forces push opposite ways, so take the small one away from the big one.':'The forces push the same way, so add them together.';
+ const steps=[o.tiles?{t:'tiles',q:'How much force is left over?',opts:o.tiles,a:res,hint}:{t:'num',q:'What is the resultant force?',a:res,hint},
+  {t:'dir',q:'Which way does the resultant force point?',dirs:o.dirs||['l','none','r'],a:rd,words,hint:res?'It points the same way as the bigger force.':'If nothing is left over, there is no resultant arrow.'}];
+ let anim,eff=null;const mv=o.move;
+ if(mv){eff=!res?2:rd==mv?0:1;steps.push({t:'choice',q:'What happens to its speed?',opts:['It speeds up','It slows down','It stays at the same speed'],a:eff,hint:'Does the resultant point the way it is moving (speeds up), the opposite way (slows down), or is there no resultant?'});
+  anim={axis:mv=='u'||mv=='d'?'v':'h',dir:sgn(mv),v0:140,kind:['up','down','steady'][eff]}}
+ else anim=res?{axis:rd=='u'||rd=='d'?'v':'h',dir:sgn(rd),v0:0,kind:'up'}:{axis:'h',dir:1,v0:0,kind:'still'};
+ const effTxt=eff==null?(res?`It will start to move ${words[rd]}.`:'It will stay still.'):['The resultant points the way it is moving, so it <b>speeds up</b>.','The resultant points against the way it is moving, so it <b>slows down</b>.','Nothing is left over, so it <b>keeps the same speed</b>.'][eff];
+ return {obj,F,maxV:Math.max(...F.map(f=>f.v)),steps,res,rd,anim,cap:o.cap,alt:o.cap,
+  explain:`<p class="work">${work(F)}</p><p>${res?`The resultant force is <b>${res} N ${words[rd]}</b>.`:'The resultant force is <b>0 N</b>, so the forces are balanced.'} ${effTxt}</p>`}}
+
+const BALQ=[['Balanced','Unbalanced'],'Are the forces balanced or unbalanced?','Compare the arrows. Same size = balanced. Different sizes = unbalanced.'];
+const bal=(q,isBal,opts,a,anim,explain)=>Object.assign(q,{anim,explain:`<p>${explain}</p>`,steps:[{t:'choice',q:BALQ[1],opts:BALQ[0],a:isBal?0:1,hint:BALQ[2]},{t:'choice',q:'What will happen?',opts,a,hint:isBal?'Balanced forces do not change how something moves.':'The bigger force wins.'}]});
+const nextQ=(cap,f,b,what,why,anim)=>({obj:'bike',F:[{v:f,d:'r'},{v:b,d:'l'}],maxV:Math.max(f,b),lab:false,cap,anim,
+  steps:[{t:'choice',q:'What happens next?',opts:['goes at a slow steady speed','goes slower and slower','stops','goes backwards','goes at a fast steady speed','goes faster and faster'],a:what,hint:'Compare the two arrows. Which one is bigger?'},
+   {t:'choice',q:'Why does it happen?',opts:['there is no force','the resultant force is forwards','the resultant force is backwards','there is no force left over'],a:why,hint:'Work out what is left over when the arrows cancel.'}],
+  explain:`<p>The cyclist ${['','goes slower and slower','','','goes at a fast steady speed','goes faster and faster'][what]} because ${['','the resultant force is forwards','the resultant force is backwards','there is no force left over'][why]}.</p>`});
+const checks=['Each arrow starts on the object','Each arrow points the way the force acts','Each arrow has a name, like weight','A bigger force has a longer arrow'];
+
+const MS=[
+ {id:'lab',name:'Force Lab',sub:'Play with two forces and watch the bike',icon:'bike',type:'lab'},
+ {id:'draw',name:'Draw the forces',sub:'Draw force arrows on the screen',icon:'para',type:'draw',items:[
+  {obj:'para',cap:'Falling parachute',title:'Draw a force diagram for a parachute falling through the air.',model:arr(0,-108,0,-162,'md')+txt('Air resistance',16,-138,'m','start')+arr(0,80,0,134,'md')+txt('Weight',16,114,'m','start'),note:'Falling at a steady speed means the forces are balanced, so both arrows are the same length.'},
+  {obj:'boat',cap:'A boat floating',title:'Draw the forces on a boat floating on water.',model:arr(0,-38,0,-110,'md')+txt('Upthrust',14,-80,'m','start')+arr(0,34,0,106,'md')+txt('Weight',14,80,'m','start'),note:'It floats and does not sink, so upthrust and weight are balanced.'},
+  {obj:'bike',cap:'A cyclist speeding up',title:'Draw the forces on a cyclist who is speeding up.',model:arr(64,-8,214,-8,'md')+txt('Driving force',139,-24,'m')+arr(-64,-8,-134,-8,'md')+txt('Air resistance',-99,-24,'m'),note:'Speeding up means the forward force is bigger, so its arrow is longer.'}]},
+ {id:'bal',name:'Balanced or unbalanced?',sub:'Decide, then watch what happens',icon:'tug',items:[
+  bal({obj:'car',F:[{v:100,d:'l'},{v:100,d:'r'}],maxV:200,lab:false,cap:'A car driving along'},true,['It keeps going at the same steady speed','It gets faster','It stops suddenly'],0,{axis:'h',dir:1,v0:140,kind:'steady'},'The arrows are the same size, so the forces are balanced. The car keeps going at the same steady speed.'),
+  bal({obj:'tug',F:[{v:100,d:'l'},{v:100,d:'r'}],maxV:200,lab:false,cap:'Tug of war'},true,['Dave wins and moves left','Nobody moves. They stay still','Pete wins and moves right'],1,{axis:'h',dir:1,v0:0,kind:'still',wobble:1},'Dave and Pete pull equally hard, so the forces are balanced. The tug of war does not move.'),
+  bal({obj:'ball',cap:'Ann and Beth push a ball',extra:arr(-120,-94,-4,-94)+arr(64,-94,4,-94)},false,['The ball moves towards Ann','The ball stays still','The ball moves towards Beth'],2,{axis:'h',dir:1,v0:0,kind:'up'},'Ann\'s arrow is longer, so the forces are unbalanced. Ann pushes the ball towards Beth.'),
+  bal({obj:'car',F:[{v:170,d:'l'},{v:60,d:'r'}],maxV:200,lab:false,cap:'Another car'},false,['It moves to the right','It moves to the left and gets faster','Nothing changes'],1,{axis:'h',dir:-1,v0:60,kind:'up'},'The left arrow is much bigger, so the forces are unbalanced. The car moves to the left and gets faster.'),
+  bal({obj:'boat',F:[{v:100,d:'u'},{v:100,d:'d'}],maxV:130,lab:false,cap:'A boat on water'},true,['The boat sinks','The boat floats','The boat flies up'],1,{axis:'v',dir:1,v0:0,kind:'bob'},'Upthrust and weight are the same size, so the forces are balanced. The boat floats and does not sink.')]},
+ {id:'cars',name:'How much is left over?',sub:'Toy cars: size and direction',icon:'car',items:[[120,200],[320,220],[160,200],[160,160]].map(([l,r])=>calc('car',[{v:l,d:'l'},{v:r,d:'r'}],{tiles:[100,80,60,40,20,0],cap:'Toy car'}))},
+ {id:'faces',name:'Resultant force faces',sub:'Pick the right arrow',icon:'face',items:[
+  [{v:6,d:'u'},{v:5,d:'d'}],[{v:3,d:'u'},{v:3,d:'d'}],[{v:10,d:'l'},{v:20,d:'r'}],[{v:65,d:'l'},{v:50,d:'r'}],[{v:40,d:'u'},{v:10,d:'d'}],
+  [{v:35,d:'u'},{v:35,d:'d'}],[{v:35,d:'l'},{v:20,d:'r'}],[{v:8,d:'l'},{v:6,d:'r'}],[{v:40,d:'u'},{v:38,d:'d'}],[{v:10,d:'u'},{v:10,d:'d'},{v:15,d:'l'},{v:5,d:'r'}]
+ ].map(F=>calc('face',F,{dirs:['u','l','none','r','d'],words:UDLR}))},
+ {id:'ride',name:'Cyclists and rockets',sub:'Work it out, then speed up or slow down?',icon:'rocketUp',items:[
+  calc('bike',[{v:360,d:'r'},{v:55,d:'l'}],{move:'r',cap:'1. Cyclist'}),
+  calc('rocketUp',[{v:35,d:'u'},{v:10,d:'d'}],{move:'u',dirs:['u','none','d'],cap:'2. Rocket going up'}),
+  calc('bike',[{v:280,d:'r'},{v:43,d:'r'}],{move:'r',cap:'3. Cyclist'}),
+  calc('rocketDown',[{v:21,d:'d'},{v:6,d:'d'}],{move:'d',dirs:['u','none','d'],cap:'4. Rocket going down'}),
+  calc('bike',[{v:133,d:'r'},{v:133,d:'l'}],{move:'r',cap:'5. Cyclist'}),
+  calc('bike',[{v:85,d:'r'},{v:110,d:'l'}],{move:'r',cap:'6. Cyclist'})]},
+ {id:'next',name:'What happens next?',sub:'Cycling forces: what and why',icon:'bike',items:[
+  nextQ('Moving at a fast steady speed',150,150,4,3,{axis:'h',dir:1,v0:260,kind:'steady'}),
+  nextQ('Moving at a slow steady speed',210,80,5,1,{axis:'h',dir:1,v0:100,kind:'up'}),
+  nextQ('Moving at a slow steady speed',80,210,1,2,{axis:'h',dir:1,v0:100,kind:'down'})]}
+];
+MS.forEach(m=>(m.items||[]).forEach(q=>{if(q.F&&!q.maxV)q.maxV=Math.max(...q.F.map(f=>f.v))}));
+const total=MS.reduce((s,m)=>s+(m.items?m.items.length:0),0);
+
+/* ---------- sound + stars ---------- */
+let actx=null;
+function chime(){if(!S.sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[523,784].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.13);g.gain.linearRampToValueAtTime(.1,t+i*.13+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.13+.5);o.connect(g).connect(actx.destination);o.start(t+i*.13);o.stop(t+i*.13+.55)})}catch(e){}}
+const isDone=(m,i)=>!!(S.done[m]&&S.done[m][i]);
+function markDone(m,i){(S.done[m]=S.done[m]||{})[i]=1;save();stars()}
+function stars(){$('#starN').textContent=Object.values(S.done).reduce((s,o)=>s+Object.keys(o).length,0)+' / '+total}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+const soundB=$('#soundB'),calmB=$('#calmB');
+function prefs(){soundB.setAttribute('aria-pressed',S.sound);calmB.setAttribute('aria-pressed',S.calm);soundB.textContent=S.sound?'Sound on':'Sound off'}
+soundB.onclick=()=>{S.sound=!S.sound;save();prefs();chime()};
+calmB.onclick=()=>{S.calm=!S.calm;save();prefs()};
+
+/* ---------- animation ---------- */
+let raf=null;
+const stopAnim=()=>{if(raf)cancelAnimationFrame(raf);raf=null};
+const STATUS={up:'Getting faster',down:'Slowing down',steady:'Same speed',still:'Not moving',bob:'Floating'};
+function setMeter(v,label){const b=$('.meter b'),e=$('.meter em');if(b)b.style.width=Math.min(100,v/420*100)+'%';if(e)e.textContent=label}
+function play(a){stopAnim();const mv=$('#mv'),og=$('#objg');if(!og)return;const cy=+og.dataset.cy,k=S.calm?.5:1,T=4;let t=0,off=0,last=performance.now();
+ const rp=$('#replay');if(rp)rp.hidden=true;
+ const speed=t=>a.kind=='up'?a.v0+260*Math.min(t,T)/T:a.kind=='down'?Math.max(0,a.v0*(1-t/(T*.7))):a.kind=='steady'?a.v0:0;
+ function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;const v=speed(t);off+=v*k*dt;
+  if(mv){const sp=a.axis=='v'?50:60,m=off%sp;mv.setAttribute('transform',a.axis=='v'?`translate(0 ${a.dir>0?m:-m})`:`translate(${a.dir>0?-m:m} 0)`)}
+  let dx=0,dy=0;if(!S.calm){if(a.kind=='bob')dy=4*Math.sin(t*2.4);if(a.wobble)dx=2*Math.sin(t*9)}
+  og.setAttribute('transform',`translate(${300+dx} ${cy+dy})`);
+  setMeter(v,a.kind=='down'&&v==0?'Stopped':STATUS[a.kind]);
+  if(t<T+1)raf=requestAnimationFrame(f);else{raf=null;if(rp)rp.hidden=false}}
+ raf=requestAnimationFrame(f)}
+
+/* ---------- drawing on screen ---------- */
+const ink={on:false,col:'#d63a2f',mode:'arrow',strokes:[],cur:null,cv:null};
+let inkRO=null;
+function inkMount(on){const sc=$('.scene');const cv=document.createElement('canvas');sc.appendChild(cv);ink.cv=cv;ink.strokes=[];ink.cur=null;inkOn(on);
+ if(inkRO)inkRO.disconnect();inkRO=new ResizeObserver(inkSize);inkRO.observe(sc);
+ const pt=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height]};
+ cv.onpointerdown=ev=>{ev.preventDefault();cv.setPointerCapture(ev.pointerId);ink.cur={col:ink.mode=='erase'?'erase':ink.col,mode:ink.mode=='erase'?'pen':ink.mode,pts:[pt(ev)]};inkDraw()};
+ cv.onpointermove=ev=>{if(!ink.cur)return;const p=pt(ev);if(ink.cur.mode=='arrow')ink.cur.pts[1]=p;else ink.cur.pts.push(p);inkDraw()};
+ cv.onpointerup=cv.onpointercancel=()=>{if(ink.cur&&(ink.cur.pts.length>1))ink.strokes.push(ink.cur);ink.cur=null;inkDraw()}}
+function inkSize(){const cv=ink.cv;if(!cv)return;const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);inkDraw()}
+function inkDraw(){const cv=ink.cv;if(!cv)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height,lw=W*.009;c.clearRect(0,0,W,H);c.lineCap=c.lineJoin='round';
+ for(const s of[...ink.strokes,ink.cur]){if(!s)continue;c.strokeStyle=c.fillStyle=s.col;c.lineWidth=lw;const P=s.pts.map(([x,y])=>[x*W,y*H]);
+  if(s.col=='erase'){c.globalCompositeOperation='destination-out';c.lineWidth=lw*5}else c.globalCompositeOperation='source-over';
+  c.beginPath();c.moveTo(...P[0]);P.slice(1).forEach(p=>c.lineTo(...p));c.stroke();
+  if(s.mode=='arrow'&&P[1]&&s.col!='erase'){const[a,b]=P,ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=lw*3.2;c.beginPath();c.moveTo(...b);c.lineTo(b[0]-h*Math.cos(ang-.45),b[1]-h*Math.sin(ang-.45));c.lineTo(b[0]-h*Math.cos(ang+.45),b[1]-h*Math.sin(ang+.45));c.closePath();c.fill()}}
+ c.globalCompositeOperation='source-over'}
+function inkOn(v){ink.on=v;const sc=$('.scene');if(sc)sc.classList.toggle('inking',v);const b=$('#drawB');if(b){b.setAttribute('aria-pressed',v);b.querySelector('span').textContent=v?'Drawing on':'Draw on screen'}}
+const PEN='<svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const ARW='<svg viewBox="0 0 24 24"><path d="M3 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function toolsHTML(){return `<button class="btn small ic" id="drawB" aria-pressed="false">${PEN}<span>Draw on screen</span></button>
+ ${['#d63a2f','#1f5fc4','#1b2b27'].map(c=>`<button class="sw${c==ink.col?' sel':''}" data-c="${c}" style="background:${c}" aria-label="Colour"></button>`).join('')}
+ <button class="btn small ic" data-m="arrow" aria-pressed="${ink.mode=='arrow'}">${ARW}<span>Arrow</span></button>
+ <button class="btn small ic" data-m="pen" aria-pressed="${ink.mode=='pen'}">${PEN}<span>Pen</span></button>
+ <button class="btn small" data-m="erase" aria-pressed="${ink.mode=='erase'}">Rubber</button>
+ <button class="btn small" id="undoB">Undo</button><button class="btn small" id="clearB">Clear</button>`}
+function bindTools(){$('#drawB').onclick=()=>inkOn(!ink.on);
+ document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ink.col=b.dataset.c;if(ink.mode=='erase')ink.mode='pen';document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('sel',x==b));syncMode();inkOn(true)});
+ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ink.mode=b.dataset.m;syncMode();inkOn(true)});
+ $('#undoB').onclick=()=>{ink.strokes.pop();inkDraw()};$('#clearB').onclick=()=>{ink.strokes=[];inkDraw()}}
+function syncMode(){document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==ink.mode))}
+
+/* ---------- views ---------- */
+const app=$('#app');let cur=null;
+function cleanup(){stopAnim();if(inkRO){inkRO.disconnect();inkRO=null}ink.cv=null;labStop()}
+function home(){cleanup();cur=null;
+ const mini=k=>{const o=OBJ[k],e=o.e;return `<svg viewBox="${e.l-30} ${e.t-20} ${e.r-e.l+60} ${e.b-e.t+56}" preserveAspectRatio="xMidYMid meet">${o.g()}</svg>`};
+ app.innerHTML=`<section class="lq"><div><h2>How can you use a force diagram to predict how something will move?</h2><p>Every mission is one question at a time. Use Hint whenever you like, and stop whenever you want. Your stars are saved on this device.</p></div>
+ <div class="rules"><div class="rule"><svg viewBox="0 0 120 40">${arr(4,14,70,14)}${arr(4,30,40,30)}</svg><span>Same way: <b>add</b> the forces</span></div><div class="rule"><svg viewBox="0 0 120 40">${arr(60,20,116,20)}${arr(56,20,20,20)}</svg><span>Opposite ways: <b>take away</b></span></div><div class="rule"><svg viewBox="0 0 120 40">${arr(10,20,110,20,'re',12)}</svg><span>What's left = the <b>resultant force</b></span></div></div></section>
+ <div class="cards">${MS.map(m=>`<button class="card" data-id="${m.id}"><span class="pic">${mini(m.icon)}</span><span class="txt"><b>${m.name}</b><span>${m.sub}</span>${m.items?`<span class="prog">${m.items.map((_,i)=>`<i class="${isDone(m.id,i)?'on':''}"></i>`).join('')}</span>`:'<span class="prog">Free play</span>'}</span></button>`).join('')}</div>`;
+ app.querySelectorAll('.card').forEach(b=>b.onclick=()=>open(b.dataset.id));window.scrollTo(0,0)}
+
+function open(id,qi){const m=MS.find(x=>x.id==id);if(m.type=='lab')return lab();
+ if(qi==null){qi=m.items.findIndex((_,i)=>!isDone(id,i));if(qi<0)qi=0}
+ cleanup();const q=m.items[qi];cur={m,qi,step:isDone(id,qi)&&q.steps?q.steps.length:0,wrong:0,num:''};
+ const n=m.items.length,last=qi==n-1;
+ app.innerHTML=`<section><div class="mbar"><button class="btn" id="backB">‹ Missions</button><div><h2>${m.name}</h2><div class="dots">${m.items.map((_,i)=>`<button data-i="${i}" class="${isDone(m.id,i)?'on':''} ${i==qi?'cur':''}" aria-label="Question ${i+1}">${i+1}</button>`).join('')}</div></div></div>
+ <div class="play"><div class="stage"><div class="tools">${toolsHTML()}</div><div class="scene">${scene(q)}</div>
+ ${m.type=='draw'?'':`<div class="meter"><span>Speed</span><i><b></b></i><em></em><button class="btn small" id="replay" hidden>Play again</button></div>`}</div>
+ <div class="panel" id="panel"></div></div>
+ <div class="navq"><button class="btn" id="prevB" ${qi==0?'disabled':''}>‹ Back</button><span>Question ${qi+1} of ${n}</span><button class="btn main" id="nextB">${last?'Finish':'Next ›'}</button></div></section>`;
+ $('#backB').onclick=home;app.querySelectorAll('.dots button').forEach(b=>b.onclick=()=>open(m.id,+b.dataset.i));
+ $('#prevB').onclick=()=>open(m.id,qi-1);$('#nextB').onclick=()=>{if(last){const d=m.items.filter((_,i)=>isDone(m.id,i)).length;toast(d==n?'Mission complete! Great work.':`You finished ${d} of ${n}. Come back any time.`);home()}else open(m.id,qi+1)};
+ bindTools();inkMount(m.type=='draw');
+ if(m.type=='draw'){drawPanel();if(isDone(m.id,qi))$('#model').classList.add('show')}
+ else{const a=q.anim;setMeter(a.v0,a.v0?'Moving':'Not moving');panel();if(cur.step>=q.steps.length)reveal();
+  $('#replay').onclick=()=>play(q.anim)}
+ window.scrollTo(0,0)}
+
+function drawPanel(){const m=cur.m,q=m.items[cur.qi];const P=$('#panel');
+ P.innerHTML=`<h3>${q.title}</h3><p class="qtitle">Use the <b>Arrow</b> tool to draw straight arrows on the picture. Use <b>Pen</b> to write labels. Draw as many times as you like.</p>
+ <p style="margin:0;font-weight:600">Check your drawing:</p><ul class="checks">${checks.map(c=>`<li><button aria-pressed="false"><i></i>${c}</button></li>`).join('')}</ul>
+ <div class="help"><button class="btn" id="exB">Show an example</button><button class="btn main" id="finB">I've finished</button></div><p class="fb" id="fb"></p>`;
+ P.querySelectorAll('.checks button').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true'));
+ const show=()=>{$('#model').classList.add('show');$('#fb').className='fb tip';$('#fb').innerHTML=q.note+' The blue arrows are one example.'};
+ $('#exB').onclick=()=>{const g=$('#model');if(g.classList.contains('show')){g.classList.remove('show');$('#fb').textContent=''}else show()};
+ $('#finB').onclick=()=>{if(!isDone(m.id,cur.qi)){markDone(m.id,cur.qi);chime()}show();$('.dots .cur').classList.add('on')}}
+
+const TICK='<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="13" fill="#1d8a58"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function dirIcon(d){if(d=='none')return '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="#6b3fd0" stroke-width="4"/><text x="24" y="31" text-anchor="middle" font-size="20" font-weight="700" fill="#6b3fd0">0</text></svg>';
+ const r={r:0,d:90,l:180,u:270}[d];return `<svg viewBox="0 0 48 48"><g transform="rotate(${r} 24 24)"><path d="M6 24h26" stroke="#6b3fd0" stroke-width="8"/><path d="M28 12l16 12-16 12z" fill="#6b3fd0"/></g></svg>`}
+function ansText(s){if(s.t=='dir')return s.words[s.a]=='no arrow'?'No resultant (0 N)':s.words[s.a];if(s.t=='choice')return s.opts[s.a];return s.a+' N'}
+function control(s){
+ if(s.t=='choice')return `<div class="opts">${s.opts.map((o,i)=>`<button class="opt" data-v="${i}">${o}</button>`).join('')}</div>`;
+ if(s.t=='tiles')return `<div class="tiles">${s.opts.map(o=>`<button class="opt" data-v="${o}">${o} N</button>`).join('')}</div>`;
+ if(s.t=='dir'){const g=s.dirs.length>3,pos={u:[2,1],l:[1,2],none:[2,2],r:[3,2],d:[2,3]};
+  return `<div class="dirs">${s.dirs.map((d,i)=>{const[c,r]=g?pos[d]:[i+1,1];return `<button class="dirb" data-v="${d}" style="grid-column:${c};grid-row:${r}">${dirIcon(d)}<span>${d=='none'?'None (0 N)':s.words[d]}</span></button>`}).join('')}</div>`}
+ return `<div class="numshow"><span id="nv">${cur.num||'&nbsp;'}</span> N</div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}<button class="key" data-k="del">Del</button><button class="key" data-k="0">0</button><button class="key go" data-k="ok">Check</button></div>`}
+function panel(){const q=cur.m.items[cur.qi],P=$('#panel');let h=q.cap?`<p class="qtitle">${q.cap}</p>`:'';
+ q.steps.forEach((s,i)=>{if(i<cur.step)h+=`<div class="donestep">${TICK}<div><small>${s.q}</small><b>${ansText(s)}</b></div></div>`});
+ if(cur.step<q.steps.length){const s=q.steps[cur.step];h+=`<div class="ask"><h3>${s.q}</h3>${control(s)}<p class="fb" id="fb" aria-live="polite"></p><div class="help"><button class="btn small" id="hintB">Hint</button><button class="btn small" id="showB" ${cur.wrong<2?'hidden':''}>Show me</button></div></div>`}
+ else h+=`<div class="explain"><h3>${['Nice work!','You got it!','Brilliant!','Spot on!'][cur.qi%4]}</h3>${q.explain}</div>`;
+ P.innerHTML=h;
+ if(cur.step>=q.steps.length)return;
+ const s=q.steps[cur.step];
+ P.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>answer(b.dataset.v,b));
+ P.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>key(b.dataset.k));
+ $('#hintB').onclick=()=>{const f=$('#fb');f.className='fb tip';f.textContent=s.hint};
+ $('#showB').onclick=()=>{const f=$('#fb');f.className='fb tip';f.innerHTML=`The answer is <b>${ansText(s)}</b>. Tap it to carry on.`;if(s.t=='num'){cur.num=String(s.a);$('#nv').textContent=cur.num}}}
+function key(k){if(k=='ok'){if(cur.num!=='')answer(cur.num,null);return}if(k=='del')cur.num=cur.num.slice(0,-1);else if(cur.num.length<4)cur.num=(cur.num=='0'?'':cur.num)+k;const v=$('#nv');if(v)v.innerHTML=cur.num||'&nbsp;'}
+const SOFT=['Not quite. Have another look.','Close! Check the arrows again.','Hmm, try a different one.'];
+function answer(v,btn){const q=cur.m.items[cur.qi],s=q.steps[cur.step];const ok=s.t=='dir'?v===s.a:Number(v)===s.a;
+ if(ok){chime();cur.step++;cur.wrong=0;cur.num='';panel();if(cur.step>=q.steps.length){if(!isDone(cur.m.id,cur.qi))markDone(cur.m.id,cur.qi);$('.dots .cur').classList.add('on');reveal()}}
+ else{cur.wrong++;if(btn)btn.classList.add('no');const f=$('#fb');f.className='fb';f.textContent=SOFT[(cur.wrong-1)%3];if(cur.wrong>=2)$('#showB').hidden=false}}
+function reveal(){const q=cur.m.items[cur.qi];$('#res').classList.add('show');play(q.anim)}
+document.addEventListener('keydown',e=>{if(!cur||!cur.m.items)return;const q=cur.m.items[cur.qi];if(!q.steps||cur.step>=q.steps.length||q.steps[cur.step].t!='num')return;
+ if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key=='Backspace')key('del');else if(e.key=='Enter')key('ok')});
+
+/* ---------- Force Lab sandbox ---------- */
+let labRaf=null;const labStop=()=>{if(labRaf)cancelAnimationFrame(labRaf);labRaf=null};
+function lab(){cleanup();cur=null;const L={a:450,b:180,same:false,v:140};
+ app.innerHTML=`<section><div class="mbar"><button class="btn" id="backB">‹ Missions</button><div><h2>Force Lab</h2><p class="qtitle">Slide the forces and watch what the bike does.</p></div></div>
+ <div class="play"><div class="stage"><div class="tools">${toolsHTML()}</div><div class="scene" id="labScene"></div><div class="meter"><span>Speed</span><i><b></b></i><em></em><button class="btn small" id="resetV">Reset speed</button></div></div>
+ <div class="panel lab"><div class="slider"><label for="fa"><span>Pedal force (forwards)</span><span id="faV"></span></label><input type="range" id="fa" min="0" max="500" step="10"></div>
+ <div class="slider"><label for="fb2"><span id="fbName"></span><span id="fbV"></span></label><input type="range" id="fb2" min="0" max="500" step="10"><div class="seg"><button class="btn small" id="oppB">Pushes backwards</button><button class="btn small" id="samB">Pushes forwards</button></div></div>
+ <div class="explain"><p class="work" id="labWork"></p><p id="labTxt"></p></div>
+ <div><p class="qtitle" style="margin-bottom:6px">Try the examples from the lesson:</p><div class="seg"><button class="btn small" data-p="450,180,0">Example 1</button><button class="btn small" data-p="210,90,1">Example 2</button><button class="btn small" data-p="300,300,0">Balanced</button><button class="btn small" data-p="100,350,0">Slowing down</button></div></div></div></div></section>`;
+ $('#backB').onclick=home;
+ const sc=$('#labScene');
+ function draw(){const F=[{v:L.a,d:'r'},{v:L.b,d:L.same?'r':'l'}].filter(f=>f.v>0);const x=L.a+(L.same?L.b:-L.b),q={obj:'bike',F,maxV:500,res:Math.abs(x),rd:x>0?'r':x<0?'l':'none',anim:{axis:'h'}};
+  const svg=scene(Object.assign(q,{steps:[1]})),old=sc.querySelector('svg');if(old)old.outerHTML=svg;else sc.insertAdjacentHTML('afterbegin',svg);$('#res').style.transition='none';$('#res').classList.add('show');
+  $('#fa').value=L.a;$('#fb2').value=L.b;$('#faV').textContent=L.a+' N';$('#fbV').textContent=L.b+' N';
+  $('#fbName').textContent=L.same?'Friend pushing (forwards)':'Air resistance and friction (backwards)';
+  $('#oppB').setAttribute('aria-pressed',!L.same);$('#samB').setAttribute('aria-pressed',L.same);
+  $('#labWork').innerHTML=work(F.length?F:[{v:0,d:'r'}]);
+  $('#labTxt').innerHTML=x?`Resultant force: <b>${Math.abs(x)} N ${x>0?'forwards':'backwards'}</b>. The bike ${x>0?'speeds up':'slows down'}.`:'Resultant force: <b>0 N</b>. Balanced, so the speed stays the same.';L.x=x}
+ $('#fa').oninput=e=>{L.a=+e.target.value;draw()};$('#fb2').oninput=e=>{L.b=+e.target.value;draw()};
+ $('#oppB').onclick=()=>{L.same=false;draw()};$('#samB').onclick=()=>{L.same=true;draw()};
+ $('#resetV').onclick=()=>{L.v=140};
+ app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[a,c,s]=b.dataset.p.split(',').map(Number);L.a=a;L.b=c;L.same=!!s;L.v=140;draw()});
+ draw();bindTools();inkMount(false);
+ let last=performance.now(),off=0;
+ function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;const k=S.calm?.5:1;L.v=Math.max(0,Math.min(420,L.v+L.x*.6*dt));off+=L.v*k*dt;
+  const mv=$('#mv');if(mv)mv.setAttribute('transform',`translate(${-(off%60)} 0)`);
+  setMeter(L.v,L.x>0?(L.v>=420?'Top speed for this screen':'Getting faster'):L.x<0?(L.v==0?'Stopped':'Slowing down'):(L.v==0?'Not moving':'Same speed'));
+  labRaf=requestAnimationFrame(f)}
+ labRaf=requestAnimationFrame(f);window.scrollTo(0,0)}
+
+prefs();stars();home();
+}
+</script>
+</body>
+</html>
