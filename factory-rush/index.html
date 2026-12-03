@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Factory Rush</title>
+<style>
+  :root {
+    --bg: #1d2b3a;
+    --panel: #fdf6e3;
+    --ink: #1d2433;
+    --accent: #ffb400;
+    --good: #2fbf71;
+    --soft: #5b6b7f;
+    --blue: #3a86ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden;
+    font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; color: var(--ink);
+    -webkit-user-select: none; user-select: none; touch-action: none; }
+  #stage { position: absolute; left: 0; top: 0; width: 960px; height: 600px; transform-origin: 0 0; }
+  canvas { position: absolute; left: 0; top: 0; width: 960px; height: 600px; display: block; border-radius: 10px; }
+  .hidden { display: none !important; }
+  button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; font-weight: bold; }
+  .btn { background: var(--accent); color: #1d2433; padding: 10px 18px; font-size: 18px;
+    box-shadow: 0 4px 0 #b37e00; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b37e00; }
+  .btn.blue { background: var(--blue); color: #fff; box-shadow: 0 4px 0 #1f5fc4; }
+  .btn.green { background: var(--good); color: #fff; box-shadow: 0 4px 0 #1d8a4f; }
+  .btn.grey { background: #dfe4ea; color: #1d2433; box-shadow: 0 4px 0 #9aa5b1; }
+  .btn.small { font-size: 14px; padding: 7px 11px; }
+
+  /* top bar during play */
+  #hud { position: absolute; left: 8px; right: 8px; top: 8px; bottom: 8px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  #questionBox { flex: 1; background: rgba(253,246,227,0.96); border-radius: 10px; padding: 8px 12px;
+    font-size: 19px; line-height: 1.25; min-height: 44px; border: 3px solid #1d2433; }
+  #questionBox .tag { display: inline-block; background: var(--blue); color: #fff; font-size: 13px;
+    border-radius: 6px; padding: 1px 7px; margin-right: 6px; vertical-align: 2px; }
+  #hudBtns { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; align-items: center; pointer-events: auto; }
+  #coinPill { background: rgba(29,36,51,0.85); color: #ffd23f;
+    font-size: 18px; padding: 5px 12px; border-radius: 20px; font-weight: bold; pointer-events: none; }
+  #toast { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: rgba(29,36,51,0.92);
+    color: #fff; font-size: 20px; padding: 10px 18px; border-radius: 12px; max-width: 80%; text-align: center; pointer-events: none;
+    transition: opacity 0.3s; }
+  #boostBtn { position: absolute; left: 14px; bottom: 14px; width: 86px; height: 86px; border-radius: 50%;
+    background: rgba(255,120,0,0.85); color: #fff; font-size: 17px; border: 4px solid #fff; }
+
+  /* modal cards */
+  .overlay { position: absolute; inset: 0; background: rgba(10,18,28,0.55); display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+  .card { background: var(--panel); border: 4px solid #1d2433; border-radius: 16px; padding: 20px 24px; width: 620px;
+    max-height: 560px; overflow-y: auto; box-shadow: 0 8px 0 rgba(0,0,0,0.35); }
+  .card h2 { margin: 0 0 8px; font-size: 28px; }
+  .card p { font-size: 21px; line-height: 1.4; margin: 8px 0; }
+  .card .icon { font-size: 54px; text-align: center; margin-bottom: 4px; }
+  .card .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+  .card.wide { width: 860px; }
+
+  /* hub */
+  #hub { position: absolute; inset: 0; padding: 18px 22px; display: flex; flex-direction: column; }
+  #hub h1 { margin: 0; color: #fff; font-size: 40px; text-shadow: 3px 3px 0 #1d2433; letter-spacing: 1px; }
+  #hub .sub { color: #fff; font-size: 18px; text-shadow: 2px 2px 0 #1d2433; margin: 2px 0 12px; }
+  #missions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .mcard { background: var(--panel); border: 4px solid #1d2433; border-radius: 14px; padding: 10px 12px; text-align: left;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.35); min-height: 150px; position: relative; }
+  .mcard:active { transform: translateY(3px); }
+  .mcard .e { font-size: 34px; }
+  .mcard .t { font-size: 20px; margin: 2px 0; }
+  .mcard .b { font-size: 14px; font-weight: normal; color: #39465a; }
+  .mcard .done { position: absolute; right: 10px; top: 8px; font-size: 15px; background: var(--good); color: #fff; padding: 2px 8px; border-radius: 8px; }
+  #hubBar { display: flex; gap: 10px; margin-top: 14px; align-items: center; }
+  #hubCoins { margin-left: auto; color: #ffd23f; font-size: 22px; font-weight: bold; text-shadow: 2px 2px 0 #1d2433; }
+
+  /* build hotbar */
+  #hotbar { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); display: flex; gap: 6px;
+    background: rgba(29,36,51,0.85); padding: 6px; border-radius: 12px; }
+  .slot { width: 88px; height: 66px; background: #c6ccd4; border: 3px solid #5b6b7f; border-radius: 8px; font-size: 26px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; }
+  .slot span { font-size: 11px; line-height: 1.1; text-align: center; }
+  .slot.sel { border-color: #ffd23f; background: #fff6cf; box-shadow: 0 0 0 3px #ffd23f; }
+
+  /* garage */
+  #paints { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+  .paint { height: 86px; border-radius: 10px; border: 4px solid #1d2433; color: #fff; font-size: 15px;
+    display: flex; flex-direction: column; justify-content: flex-end; padding: 6px; text-shadow: 1px 1px 0 #000; }
+  .paint.locked { filter: grayscale(1) brightness(0.7); }
+  .paint.on { box-shadow: 0 0 0 4px #ffd23f; }
+  .factlist { font-size: 17px; line-height: 1.35; padding-left: 20px; }
+  .factlist li { margin-bottom: 6px; }
+  .setting { display: flex; justify-content: space-between; align-items: center; font-size: 20px; padding: 8px 0; border-bottom: 1px solid #d8cfb6; }
+  .setting small { display: block; font-size: 14px; color: #5b6b7f; }
+  .toggle { min-width: 84px; }
+  .parents h3 { margin: 14px 0 4px; font-size: 20px; }
+  .parents p, .parents li { font-size: 16px !important; line-height: 1.4; }
+  body.bigtext #questionBox { font-size: 23px; }
+  body.bigtext .card p { font-size: 25px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" width="960" height="600"></canvas>
+
+  <div id="hub">
+    <h1>⚙️ FACTORY RUSH</h1>
+    <div class="sub">Help BMW find the perfect home for Rolls-Royce. Pick any mission, in any order.</div>
+    <div id="missions"></div>
+    <div id="hubBar">
+      <button class="btn blue" id="garageBtn">🚗 Garage</button>
+      <button class="btn blue" id="factsBtn">📖 Fact Book</button>
+      <button class="btn grey" id="settingsBtn">⚙️ Settings</button>
+      <button class="btn grey" id="parentsBtn">👪 Grown-ups</button>
+      <div id="hubCoins">🪙 0</div>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div id="questionBox"></div>
+    <div id="hudBtns">
+      <div id="coinPill">🪙 0</div>
+      <button class="btn grey small" id="breakBtn">☕ Break</button>
+      <button class="btn grey small" id="readBtn">🔊 Read</button>
+      <button class="btn grey small" id="actionBtn">⏭ Skip</button>
+      <button class="btn grey small" id="homeBtn">🏠 Missions</button>
+    </div>
+  </div>
+  <div id="toast" style="opacity:0"></div>
+  <button id="boostBtn" class="hidden">BOOST</button>
+  <div id="hotbar" class="hidden"></div>
+
+  <div id="overlay" class="overlay hidden"><div class="card" id="card"></div></div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+// ---------------------------------------------------------------- content
+// All learning content comes from the lesson "Why did Rolls-Royce locate in the UK?"
+
+const MISSIONS = [
+  {
+    id: 'story', emoji: '📜', title: 'The Rolls-Royce Story', world: 'story', type: 'explore',
+    blurb: 'Open the loot chests to uncover the history of Rolls-Royce.',
+    intro: 'Drive into the loot chests to open them. Each one holds a piece of the Rolls-Royce story. Open them in any order you like.',
+    chests: [
+      { x: 150, y: 200, icon: '🏁', title: '1904', text: 'Henry Royce and Charles Rolls started Rolls-Royce in 1904. Their cars became some of the most luxurious in the world.' },
+      { x: 420, y: 160, icon: '🏭', title: 'Derby, then Crewe', text: 'The first Rolls-Royce factory was in Derby. Later, making the cars moved to Crewe.' },
+      { x: 760, y: 190, icon: '✈️', title: '1973: Money trouble', text: 'In 1973 Rolls-Royce got into money trouble because building aircraft (plane) engines cost so much.' },
+      { x: 260, y: 430, icon: '🤝', title: '1998: Sold!', text: 'In 1998 the car company was sold to Volkswagen (VW). But the right to use the Rolls-Royce NAME was sold to BMW.' },
+      { x: 680, y: 440, icon: '🗺️', title: '2002: A new home needed', text: 'VW refused to build Rolls-Royce cars for BMW at Crewe after 2002. So BMW had to find a brand-new place to build them!' }
+    ],
+    quiz: [
+      { q: 'When was Rolls-Royce started?', a: ['1904', '1973', '2002'], why: 'Henry Royce and Charles Rolls started it in 1904.' },
+      { q: 'Where was the very first Rolls-Royce factory?', a: ['Derby', 'London', 'Goodwood'], why: 'The first factory was in Derby. It later moved to Crewe.' },
+      { q: 'Why was there money trouble in 1973?', a: ['Aircraft engines cost too much', 'The factory flooded', 'Nobody liked the cars'], why: 'Making aircraft engines was very expensive.' },
+      { q: 'Who bought the rights to the Rolls-Royce NAME?', a: ['BMW', 'Volkswagen (VW)', 'Ford'], why: 'VW bought the company, but BMW got the name.' },
+      { q: 'Why did BMW need a new factory?', a: ['VW would not build the cars at Crewe after 2002', 'Crewe ran out of roads', 'BMW wanted a factory on the moon'], why: 'VW refused to keep making the cars at Crewe for BMW.' }
+    ]
+  },
+  {
+    id: 'scout', emoji: '🔎', title: 'Site Scout', world: 'scout', type: 'explore',
+    blurb: 'Learn the 5 location factors and use the scoring system like a real planner.',
+    intro: 'Companies score possible sites to pick the best one. Open the chests to learn the 5 location factors and how many points each is worth.',
+    chests: [
+      { x: 480, y: 330, icon: '📍', title: 'Location factors', text: 'Location factors are the reasons a company picks a place. The big five are: Workforce, Raw materials, Transport, Market and a Testing track.' },
+      { x: 140, y: 180, icon: '👷', title: 'Workforce', text: 'Workers need to get to the factory. Travel time to a town of 100,000 people: under 30 min = 3 points. 31 min to 1 hour = 2 points. Over 1 hour = 0 points.' },
+      { x: 820, y: 180, icon: '🔩', title: 'Raw materials', text: 'Raw materials are what you build with, like steel. On site = 4 points. Less than an hour away = 3 points. More than an hour away = 0 points.' },
+      { x: 140, y: 470, icon: '🛣️', title: 'Transport', text: 'Being near a motorway helps move parts and cars. Less than 30 min from the factory = 2 points. 31 min to an hour = 1 point.' },
+      { x: 820, y: 470, icon: '🛒', title: 'Market', text: 'The market means customers. Over 1 million people within 1.5 hours = 7 points. 600,000 people within 1 hour = 5 points. This is worth the MOST points!' },
+      { x: 480, y: 500, icon: '🏎️', title: 'Testing track', text: 'Car makers need somewhere to test new cars. A testing track within 30 minutes = 2 points.' }
+    ],
+    quiz: [
+      { q: 'Let\'s score SEAVIEW. A town of 100,000 people is 25 minutes away. How many WORKFORCE points?', a: ['3', '2', '0'], why: 'Under 30 minutes = 3 points.' },
+      { q: 'SEAVIEW: the raw materials are 40 minutes away. How many RAW MATERIALS points?', a: ['3', '4', '0'], why: 'Less than an hour away = 3 points. (On site would be 4.)' },
+      { q: 'SEAVIEW: the motorway is 10 minutes away. How many TRANSPORT points?', a: ['2', '1', '7'], why: 'Less than 30 minutes from the motorway = 2 points.' },
+      { q: 'SEAVIEW: over 1 million people live within 1.5 hours. How many MARKET points?', a: ['7', '5', '2'], why: 'Over 1 million people within 1.5 hours = 7 points.' },
+      { q: 'SEAVIEW: a testing track is 10 minutes away. How many TESTING TRACK points?', a: ['2', '0', '4'], why: 'Within 30 minutes = 2 points. So Seaview scores 3+3+2+7+2 = 17!' },
+      { q: 'Final scores: Hilltop 9, Riverside 15, Forest 7, Seaview 17. Where should the factory go?', a: ['Seaview', 'Riverside', 'Hilltop'], why: 'Seaview has the highest score, 17.' },
+      { q: 'Which factor is worth the MOST points?', a: ['Market (customers)', 'Testing track', 'Transport'], why: 'The market can score up to 7 points.' }
+    ]
+  },
+  {
+    id: 'goodwood', emoji: '🪂', title: 'Goodwood Drop', world: 'goodwood', type: 'explore',
+    blurb: 'Land on the map of southern England and find out why Goodwood was chosen.',
+    intro: 'BMW chose Goodwood, near Chichester in the south of England. Drive around the map and open every chest to find out why it was a great choice.',
+    chests: [
+      { x: 470, y: 420, icon: '🏭', title: 'The factory', text: 'The new Rolls-Royce factory is at Goodwood, near Chichester, in the south of England. Here\'s a clever bit: it was built in an old gravel pit, so it sits lower than the land around it. That makes it less noticeable.' },
+      { x: 300, y: 470, icon: '🛣️', title: 'The A27 road', text: 'The A27 road links the factory to Portsmouth and Southampton.' },
+      { x: 150, y: 520, icon: '⛴️', title: 'Ports', text: 'Portsmouth and Southampton have docks with ferries across the Channel. Handy for bringing in parts from Germany!' },
+      { x: 560, y: 140, icon: '🛫', title: 'Airports', text: 'Heathrow and Gatwick airports are about 1 to 2 hours away by road or train. Great for flying in parts, and for rich customers flying in to buy cars.' },
+      { x: 480, y: 300, icon: '🌳', title: 'South Downs National Park', text: 'The South Downs National Park is right next door. It\'s a beautiful place to live and work, which attracts skilled workers.' },
+      { x: 330, y: 545, icon: '⛵', title: 'Boatyards', text: 'There are boatyards along the coast nearby, so there are already skilled workers in the area.' },
+      { x: 640, y: 390, icon: '🏁', title: 'Motor racing circuit', text: 'The Goodwood motor racing circuit is close by. Perfect for testing cars!' },
+      { x: 700, y: 480, icon: '🐎', title: 'Goodwood Racecourse', text: 'About 25,000 people come to watch the 12 races each year at Goodwood Racecourse. Lots of possible buyers for posh cars!' }
+    ],
+    quiz: [
+      { q: 'Which road links the factory to Portsmouth and Southampton?', a: ['The A27', 'The M25', 'The A1'], why: 'The A27 runs along the south coast.' },
+      { q: 'Why is the South Downs National Park good for the factory?', a: ['It\'s beautiful, so skilled workers want to live there', 'It has a motorway through it', 'It makes steel'], why: 'A lovely place to live attracts skilled workers.' },
+      { q: 'What could Rolls-Royce use as a test track?', a: ['Goodwood motor circuit', 'The beach', 'Heathrow runway'], why: 'The motor racing circuit is close by.' },
+      { q: 'Why was building in an old gravel pit clever?', a: ['It sits lower, so it\'s less noticeable', 'Gravel makes the cars shiny', 'Gravel is free petrol'], why: 'Being lower down makes the factory less obtrusive.' },
+      { q: 'Why does Goodwood Racecourse help sell cars?', a: ['Lots of possible buyers visit', 'Horses can pull the cars', 'It has free parking'], why: 'About 25,000 racegoers come to 12 races a year.' },
+      { q: 'Why are the ports useful?', a: ['Ferries can bring parts across the Channel', 'Cars can swim', 'They make the parts'], why: 'Portsmouth and Southampton docks link to Europe.' }
+    ]
+  },
+  {
+    id: 'green', emoji: '🌱', title: 'Green Build', world: 'build', type: 'build',
+    blurb: 'Build an eco-friendly factory like the real one at Goodwood.',
+    intro: 'Architect Nicholas Grimshaw (who designed the Eden Project in Cornwall) designed the Goodwood factory to be eco-friendly, so fewer people would object to it. Pick a block from the bar at the bottom, then tap the map to build. Can you find all 5 green features?',
+    items: [
+      { id: 'roof', icon: '🌿', name: 'Living roof', green: true, text: 'A living roof is covered in growing plants. It helps wildlife, keeps the building cool and soaks up rain.' },
+      { id: 'solar', icon: '☀️', name: 'Solar panels', green: true, text: 'Solar panels make electricity from sunlight, so less fossil fuel is burned.' },
+      { id: 'rain', icon: '💧', name: 'Rainwater tank', green: true, text: 'Rainwater is collected and reused, which saves water.' },
+      { id: 'trees', icon: '🌳', name: 'Trees & shrubs', green: true, text: 'Lots of trees and shrubs were planted. They help wildlife and hide the factory so it blends in.' },
+      { id: 'glass', icon: '🪟', name: 'Glass walls', green: true, text: 'Big glass walls let daylight in, so fewer lights are needed.' },
+      { id: 'coal', icon: '🏭', name: 'Coal boiler', green: false, text: 'A coal boiler makes lots of pollution. Planners and local people might object to that. Want to try a different block?' },
+      { id: 'diesel', icon: '⛽', name: 'Diesel generator', green: false, text: 'A diesel generator burns fuel and makes smoky air. Not very green. Want to try a different block?' },
+      { id: 'park', icon: '🅿️', name: 'Giant car park', green: false, text: 'A giant concrete car park leaves less space for nature. Want to try a different block?' }
+    ],
+    quiz: [
+      { q: 'Who designed the Goodwood factory?', a: ['Nicholas Grimshaw', 'Henry Royce', 'Charles Rolls'], why: 'Nicholas Grimshaw, the architect of the Eden Project.' },
+      { q: 'Which famous building did the same architect design?', a: ['The Eden Project', 'Big Ben', 'Wembley Stadium'], why: 'Grimshaw designed the Eden Project in Cornwall.' },
+      { q: 'Why make the factory eco-friendly?', a: ['So fewer people would object to it', 'So the cars go faster', 'So it can float'], why: 'A green design was less likely to attract opposition.' },
+      { q: 'Which of these is a sustainable feature?', a: ['A living roof', 'A coal boiler', 'A giant car park'], why: 'A living roof is covered in plants and helps nature.' }
+    ]
+  },
+  {
+    id: 'decision', emoji: '🇬🇧', title: 'The Big Decision', world: 'decision', type: 'explore',
+    blurb: 'BMW is German. So why build Rolls-Royce in the UK?',
+    intro: 'BMW is a German company. So why didn\'t it build Rolls-Royce cars in Germany? Open the chests to find out.',
+    chests: [
+      { x: 170, y: 220, icon: '🇩🇪', title: 'A German owner', text: 'BMW, the owner, is German, and most of the big parts come from Germany. So Germany might seem the obvious place!' },
+      { x: 790, y: 220, icon: '👑', title: 'Reputation', text: 'Rolls-Royce is famous for being BRITISH. BMW knew the brand could lose its reputation if people saw it as anything but British.' },
+      { x: 480, y: 470, icon: '🚙', title: 'Same idea: Mini', text: 'BMW did the same with the Mini, which is built in Oxford, UK. That plan worked well too.' },
+      { x: 480, y: 200, icon: '🧠', title: 'Two kinds of factors', text: 'Traditional factors are things like workforce, raw materials, transport and market. Behavioural factors are about personal choice and feelings, like wanting the brand to stay British.' }
+    ],
+    quiz: [
+      { q: 'Which country is BMW from?', a: ['Germany', 'France', 'Japan'], why: 'BMW is a German company.' },
+      { q: 'Why build Rolls-Royce cars in the UK, not Germany?', a: ['To keep its British reputation', 'The UK is closer to Germany', 'There\'s no steel in Germany'], why: 'Rolls-Royce could lose its reputation if it wasn\'t British.' },
+      { q: 'Which other BMW car is built in Oxford?', a: ['Mini', 'Bentley', 'Rolls-Royce'], why: 'The Mini plant in Oxford was a similar decision.' },
+      { q: 'Choosing a place because of reputation or personal choice is a...', a: ['Behavioural factor', 'Raw material', 'Transport factor'], why: 'Personal choice and feelings are behavioural factors.' }
+    ]
+  },
+  {
+    id: 'arena', emoji: '⚽', title: 'Review Arena', world: 'arena', type: 'quiz',
+    blurb: 'Big recap! Boost the ball into the right goal.',
+    intro: 'Review time! Push the ball into the goal with the right answer. You can drive into the goal yourself too, whichever you like.',
+    quiz: [
+      { q: 'Why do so few people in the UK work in the primary sector (farming, mining)?', a: ['Machines like combine harvesters and GPS do the work', 'Farming is against the law', 'There are no farms left'], why: 'New technology has replaced the need for so many people.' },
+      { q: 'Why are so many products made abroad, in places like Bangladesh and Vietnam?', a: ['Labour (workers) costs less there', 'The weather is better for factories', 'They are closer to the UK'], why: 'Lower labour costs mean goods can be made more cheaply.' },
+      { q: 'How can governments get companies to set up and create jobs?', a: ['Give grants and help find skilled workers', 'Ban all factories', 'Move the cities'], why: 'Grants for research and help finding skilled workers attract investment.' },
+      { q: 'Where is the Rolls-Royce factory today?', a: ['Goodwood, near Chichester', 'Crewe', 'Munich, Germany'], why: 'It\'s at Goodwood in the south of England.' },
+      { q: 'Which location factor scores the most points?', a: ['Market', 'Testing track', 'Raw materials'], why: 'Over 1 million people within 1.5 hours = 7 points.' },
+      { q: 'Why is Goodwood good for finding skilled workers?', a: ['Beautiful South Downs and nearby boatyards', 'It\'s next to a coal mine', 'It\'s in Germany'], why: 'A lovely place to live, plus skilled boatyard workers nearby.' }
+    ]
+  }
+];
+
+const PAINTS = [
+  { id: 'red', name: 'Racer Red', cost: 0, body: '#e63946', top: '#a4161a' },
+  { id: 'blue', name: 'Turbo Blue', cost: 0, body: '#3a86ff', top: '#1f4fb8' },
+  { id: 'lime', name: 'Lime Zoom', cost: 60, body: '#8ac926', top: '#4f7a10' },
+  { id: 'gold', name: 'Gold Rush', cost: 150, body: '#ffc300', top: '#b38600' },
+  { id: 'purple', name: 'Royal Purple', cost: 250, body: '#9b5de5', top: '#5e2ca5' },
+  { id: 'black', name: 'Midnight', cost: 350, body: '#2b2d42', top: '#0d0e17' },
+  { id: 'silver', name: 'Silver Lady', cost: 450, body: '#c0c7d0', top: '#7b8794' },
+  { id: 'rainbow', name: 'Rainbow Trail', cost: 600, body: '#ff006e', top: '#8338ec', trail: true }
+];
+
+// ---------------------------------------------------------------- save
+const SAVE_KEY = 'factoryRushSave_v1';
+let save = { coins: 0, done: {}, facts: [], paint: 'red', settings: { sound: false, calm: false, bigtext: false, autoread: false } };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) { const s = JSON.parse(raw); save = Object.assign(save, s); save.settings = Object.assign({ sound: false, calm: false, bigtext: false, autoread: false }, s.settings || {}); }
+} catch (e) { /* storage unavailable: play without saving */ }
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+
+// ---------------------------------------------------------------- dom
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), canvas = $('c'), ctx = canvas.getContext('2d');
+const W = 960, H = 600;
+const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+function fit() {
+  const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  stage.style.transform = `scale(${s})`;
+  stage.style.left = ((window.innerWidth - W * s) / 2) + 'px';
+  stage.style.top = ((window.innerHeight - H * s) / 2) + 'px';
+}
+window.addEventListener('resize', fit); fit();
+document.body.classList.toggle('bigtext', save.settings.bigtext);
+
+// ---------------------------------------------------------------- audio (off by default)
+let actx = null;
+function beep(freq, dur, type, vol) {
+  if (!save.settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.05, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+const sfx = {
+  chest() { beep(523, 0.12); setTimeout(() => beep(784, 0.18), 110); },
+  good() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.15, 'triangle', 0.06), i * 90)); },
+  soft() { beep(330, 0.2, 'sine', 0.05); },
+  kick() { beep(180, 0.06, 'triangle', 0.04); },
+  place() { beep(440, 0.08, 'triangle', 0.05); }
+};
+
+function speak(text) {
+  try {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function stopSpeak() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+
+// ---------------------------------------------------------------- ui helpers
+let toastTimer = 0;
+function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.style.opacity = 1; toastTimer = secs || 2.5; }
+
+let modalOpen = false;
+let modalOnClose = null;
+function showCard(opts) {
+  // opts: {icon, title, html|text, buttons:[{label, cls, fn}], wide, speakText}
+  const card = $('card');
+  card.className = 'card' + (opts.wide ? ' wide' : '') + (opts.cls ? ' ' + opts.cls : '');
+  card.innerHTML = '';
+  if (opts.icon) { const d = document.createElement('div'); d.className = 'icon'; d.textContent = opts.icon; card.appendChild(d); }
+  if (opts.title) { const h = document.createElement('h2'); h.textContent = opts.title; card.appendChild(h); }
+  if (opts.text) { opts.text.split('\n').forEach((line) => { const p = document.createElement('p'); p.textContent = line; card.appendChild(p); }); }
+  if (opts.node) card.appendChild(opts.node);
+  const row = document.createElement('div'); row.className = 'row';
+  const sayText = opts.speakText || [opts.title, opts.text].filter(Boolean).join('. ');
+  if (opts.read !== false && sayText) {
+    const rb = document.createElement('button'); rb.className = 'btn grey'; rb.textContent = '🔊 Read to me';
+    rb.onclick = () => speak(sayText); row.appendChild(rb);
+  }
+  (opts.buttons || [{ label: 'Got it! ✔', cls: 'green' }]).forEach((b) => {
+    const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label;
+    el.onclick = () => { closeCard(); b.fn && b.fn(); };
+    row.appendChild(el);
+  });
+  card.appendChild(row);
+  $('overlay').classList.remove('hidden');
+  modalOpen = true;
+  if (save.settings.autoread && sayText) speak(sayText);
+  const first = row.querySelector('.btn:last-child'); if (first) setTimeout(() => first.focus(), 50);
+}
+function closeCard() { $('overlay').classList.add('hidden'); modalOpen = false; stopSpeak(); }
+
+function addCoins(n) {
+  save.coins += n; persist();
+  $('coinPill').textContent = '🪙 ' + save.coins;
+  $('hubCoins').textContent = '🪙 ' + save.coins;
+  const unlocked = PAINTS.filter((p) => p.cost > 0 && save.coins >= p.cost && save.coins - n < p.cost);
+  if (unlocked.length) setTimeout(() => toast('🎨 New paint unlocked: ' + unlocked[0].name + '! Check the Garage.', 3.5), 800);
+}
+function learnFact(title, text) {
+  const key = title + ': ' + text;
+  if (!save.facts.includes(key)) { save.facts.push(key); persist(); }
+}
+
+// ---------------------------------------------------------------- input
+const keys = {};
+let boostHeld = false;
+const pointer = { down: false, x: 0, y: 0 };
+window.addEventListener('keydown', (e) => {
+  keys[e.key.toLowerCase()] = true;
+  if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase())) e.preventDefault();
+  if (scene === 'build' && !modalOpen) {
+    const n = parseInt(e.key, 10); if (n >= 1 && n <= 8) selectItem(n - 1);
+  }
+});
+window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+function toLocal(ev) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
+}
+canvas.addEventListener('pointerdown', (e) => {
+  const p = toLocal(e); pointer.x = p.x; pointer.y = p.y;
+  if (scene === 'build') { buildClick(p.x, p.y); return; }
+  pointer.down = true;
+});
+canvas.addEventListener('pointermove', (e) => { const p = toLocal(e); pointer.x = p.x; pointer.y = p.y; });
+window.addEventListener('pointerup', () => { pointer.down = false; });
+window.addEventListener('pointercancel', () => { pointer.down = false; });
+const bb = $('boostBtn');
+bb.addEventListener('pointerdown', (e) => { e.stopPropagation(); boostHeld = true; });
+bb.addEventListener('pointerup', () => { boostHeld = false; });
+bb.addEventListener('pointerleave', () => { boostHeld = false; });
+
+// ---------------------------------------------------------------- game state
+let scene = 'hub';          // hub | explore | quiz | build
+let mission = null;
+let chests = [];
+let gate = null;
+let quizIdx = 0, quizOpts = [], quizMisses = 0, quizLock = 0;
+let particles = [];
+let trail = [];
+let shake = 0;
+let built = [];             // build mode placed items
+let selectedItem = 0;
+let foundGreen = {};
+let tHub = 0;
+
+const car = { x: 480, y: 520, a: -Math.PI / 2, vx: 0, vy: 0, boost: 100, r: 20 };
+const ball = { x: 480, y: 360, vx: 0, vy: 0, r: 24, on: false };
+
+function paint() { return PAINTS.find((p) => p.id === save.paint) || PAINTS[0]; }
+
+// ---------------------------------------------------------------- hub
+function buildHub() {
+  const box = $('missions'); box.innerHTML = '';
+  MISSIONS.forEach((m) => {
+    const b = document.createElement('button'); b.className = 'mcard';
+    b.innerHTML = '<div class="e"></div><div class="t"></div><div class="b"></div>';
+    b.querySelector('.e').textContent = m.emoji;
+    b.querySelector('.t').textContent = m.title;
+    b.querySelector('.b').textContent = m.blurb;
+    if (save.done[m.id]) { const d = document.createElement('div'); d.className = 'done'; d.textContent = '★ Done'; b.appendChild(d); }
+    b.onclick = () => startMission(m);
+    box.appendChild(b);
+  });
+  $('hubCoins').textContent = '🪙 ' + save.coins;
+}
+function goHub() {
+  stopSpeak(); closeCard();
+  scene = 'hub'; mission = null;
+  $('hub').classList.remove('hidden');
+  ['hud', 'boostBtn', 'hotbar'].forEach((id) => $(id).classList.add('hidden'));
+  buildHub();
+}
+
+// ---------------------------------------------------------------- start missions
+function resetCar(x, y, a) { car.x = x; car.y = y; car.a = a; car.vx = car.vy = 0; car.boost = 100; trail = []; }
+
+function startMission(m) {
+  mission = m; particles = []; toastTimer = 0; $('toast').style.opacity = 0;
+  $('hub').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  $('coinPill').textContent = '🪙 ' + save.coins;
+  $('hotbar').classList.add('hidden');
+  if (m.type === 'explore') {
+    scene = 'explore';
+    chests = m.chests.map((c) => Object.assign({ open: false }, c));
+    gate = null; ball.on = false;
+    const start = m.world === 'goodwood' ? [470, 220] : [480, 330];
+    resetCar(start[0], start[1] + (m.world === 'scout' ? -90 : 0), -Math.PI / 2);
+    if (m.world === 'goodwood') dropIn = 1.2; else dropIn = 0;
+    setQuestion('Mission', m.title + ': drive into the chests (' + chests.length + ' to find).');
+    setAction('⏭ Challenge', () => startQuiz());
+    $('boostBtn').classList.toggle('hidden', !isTouch);
+    showCard({ icon: m.emoji, title: m.title, text: m.intro + '\n' + controlsText(), buttons: [{ label: "Let's go! ▶", cls: 'green' }] });
+  } else if (m.type === 'build') {
+    scene = 'build'; built = []; foundGreen = {}; selectedItem = 0;
+    $('boostBtn').classList.add('hidden');
+    buildHotbar();
+    setQuestion('Build', 'Pick a block, then tap a square. Roof items go on the factory roof. Green features found: 0 / 5');
+    setAction('⏭ Challenge', () => startQuiz());
+    showCard({ icon: m.emoji, title: m.title, text: m.intro });
+  } else {
+    showCard({ icon: m.emoji, title: m.title, text: m.intro + '\n' + controlsText(), buttons: [{ label: "Let's go! ▶", cls: 'green', fn: () => startQuiz() }] });
+  }
+}
+let dropIn = 0;
+
+function controlsText() {
+  return isTouch
+    ? 'Controls: hold your finger where you want the car to go. Press BOOST to go faster.'
+    : 'Controls: arrow keys or WASD to drive. Space or Shift to boost. (Or hold the mouse where you want to go.)';
+}
+
+function setQuestion(tag, text) {
+  const q = $('questionBox'); q.innerHTML = '';
+  const t = document.createElement('span'); t.className = 'tag'; t.textContent = tag; q.appendChild(t);
+  q.appendChild(document.createTextNode(text));
+  if (save.settings.autoread && !modalOpen) speak(text);
+}
+let actionFn = null;
+function setAction(label, fn) { $('actionBtn').textContent = label; actionFn = fn; }
+$('actionBtn').onclick = () => actionFn && actionFn();
+$('homeBtn').onclick = () => {
+  showCard({ icon: '🏠', title: 'Back to missions?', text: 'Your coins and facts are saved. You can come back to this mission any time.', read: false,
+    buttons: [{ label: 'Keep playing', cls: 'grey' }, { label: 'Go to missions', cls: 'blue', fn: goHub }] });
+};
+$('readBtn').onclick = () => speak($('questionBox').textContent.replace(/^(Mission|Build|Question \d+ of \d+|Review)/, ''));
+$('breakBtn').onclick = () => {
+  showCard({ icon: '☕', title: 'Break time', text: 'The game is paused. Take as long as you like.\nEverything is saved right where you left it.', read: false,
+    buttons: [{ label: "I'm ready ▶", cls: 'green' }] });
+};
+
+// ---------------------------------------------------------------- quiz (goal arena)
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function startQuiz() {
+  closeCard();
+  scene = 'quiz'; quizIdx = 0; particles = [];
+  $('hotbar').classList.add('hidden');
+  $('boostBtn').classList.toggle('hidden', !isTouch);
+  setAction('⏭ Skip', skipQuestion);
+  loadQuestion();
+}
+const GOALS = [{ x: 30, w: 280 }, { x: 340, w: 280 }, { x: 650, w: 280 }];
+const GOAL_Y = 118, GOAL_H = 92;
+function loadQuestion() {
+  const q = mission.quiz[quizIdx];
+  quizOpts = shuffle(q.a.map((text, i) => ({ text, correct: i === 0, off: false })));
+  quizMisses = 0; quizLock = 0.4;
+  resetCar(480, 540, -Math.PI / 2);
+  ball.on = true; ball.x = 480; ball.y = 390; ball.vx = ball.vy = 0;
+  setQuestion('Question ' + (quizIdx + 1) + ' of ' + mission.quiz.length, q.q);
+}
+function skipQuestion() {
+  const q = mission.quiz[quizIdx];
+  showCard({ icon: '👍', title: 'No problem', text: 'The answer is: ' + q.a[0] + '\n' + q.why, buttons: [{ label: 'Next ▶', cls: 'green', fn: nextQuestion }] });
+}
+function nextQuestion() {
+  quizIdx++;
+  if (quizIdx >= mission.quiz.length) finishMission(); else loadQuestion();
+}
+function answer(i) {
+  const o = quizOpts[i]; const q = mission.quiz[quizIdx];
+  if (o.correct) {
+    sfx.good(); burst(GOALS[i].x + GOALS[i].w / 2, GOAL_Y + GOAL_H / 2, 40);
+    if (!save.settings.calm) shake = 0.3;
+    addCoins(quizMisses === 0 ? 15 : 10);
+    learnFact('Answer', q.q + ' ' + q.a[0] + '. ' + q.why);
+    quizLock = 99;
+    setTimeout(() => showCard({ icon: '🎉', title: pick(['GOAL!', 'Nailed it!', 'Yes!', 'Brilliant!']), text: q.a[0] + '\n' + q.why,
+      buttons: [{ label: quizIdx + 1 >= mission.quiz.length ? 'Finish ▶' : 'Next ▶', cls: 'green', fn: nextQuestion }] }), 600);
+  } else {
+    sfx.soft(); o.off = true; quizMisses++;
+    toast('Not that one. The goal is closed now, so there are fewer to pick from. Have another go!', 3);
+    ball.x = 480; ball.y = 390; ball.vx = ball.vy = 0;
+    resetCar(480, 540, -Math.PI / 2);
+    quizLock = 0.5;
+  }
+}
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+function finishMission() {
+  const first = !save.done[mission.id];
+  save.done[mission.id] = true; persist();
+  if (first) addCoins(40);
+  burst(480, 300, 80);
+  showCard({ icon: '🏆', title: 'Mission complete!', text: mission.title + ': done!' + (first ? '\n+40 bonus coins 🪙' : '') + '\nYou can replay it any time, or pick another mission.',
+    buttons: [{ label: 'Play again', cls: 'grey', fn: () => startMission(mission) }, { label: 'Missions ▶', cls: 'green', fn: goHub }] });
+}
+
+// ---------------------------------------------------------------- build mode
+const GRID = { x: 60, y: 150, cols: 14, rows: 6, size: 60 };
+const FACTORY = { c: 5, r: 2, w: 4, h: 2 }; // cells occupied by the factory
+function buildHotbar() {
+  const hb = $('hotbar'); hb.innerHTML = ''; hb.classList.remove('hidden');
+  mission.items.forEach((it, i) => {
+    const s = document.createElement('button'); s.className = 'slot' + (i === selectedItem ? ' sel' : '');
+    s.innerHTML = '<div></div><span></span>';
+    s.firstChild.textContent = it.icon; s.lastChild.textContent = (i + 1) + '. ' + it.name;
+    s.onclick = () => selectItem(i);
+    hb.appendChild(s);
+  });
+}
+function selectItem(i) {
+  selectedItem = i;
+  [...$('hotbar').children].forEach((el, j) => el.classList.toggle('sel', j === i));
+}
+function cellAt(x, y) {
+  const c = Math.floor((x - GRID.x) / GRID.size), r = Math.floor((y - GRID.y) / GRID.size);
+  if (c < 0 || r < 0 || c >= GRID.cols || r >= GRID.rows) return null;
+  return { c, r };
+}
+function onFactory(cell) { return cell.c >= FACTORY.c && cell.c < FACTORY.c + FACTORY.w && cell.r >= FACTORY.r && cell.r < FACTORY.r + FACTORY.h; }
+function buildClick(x, y) {
+  if (modalOpen) return;
+  const cell = cellAt(x, y); if (!cell) return;
+  const it = mission.items[selectedItem];
+  if (!it.green) {
+    sfx.soft();
+    showCard({ icon: it.icon, title: it.name + '?', text: it.text, buttons: [{ label: 'OK', cls: 'blue' }] });
+    return;
+  }
+  const roofItem = it.id === 'roof' || it.id === 'solar';
+  if (roofItem !== onFactory(cell)) {
+    toast(roofItem ? 'Tap the factory roof for this one.' : 'Tap the grass around the factory for this one.', 2.2); return;
+  }
+  // replace whatever is in that cell
+  built = built.filter((b) => !(b.c === cell.c && b.r === cell.r));
+  built.push({ c: cell.c, r: cell.r, id: it.id, icon: it.icon });
+  sfx.place();
+  burst(GRID.x + cell.c * GRID.size + 30, GRID.y + cell.r * GRID.size + 30, 10, '#8ac926');
+  if (!foundGreen[it.id]) {
+    foundGreen[it.id] = true; addCoins(8); learnFact(it.name, it.text);
+    const n = Object.keys(foundGreen).length;
+    setQuestion('Build', 'Build the greenest factory you can. Green features found: ' + n + ' / 5');
+    showCard({ icon: it.icon, title: it.name, text: it.text + (n === 5 ? '\nAll 5 found! Keep building, or press Challenge when you\'re ready.' : ''),
+      buttons: [{ label: 'Got it! ✔', cls: 'green' }] });
+    if (n === 5) setAction('▶ Challenge', () => startQuiz());
+  }
+}
+
+// ---------------------------------------------------------------- physics
+function updateCar(dt) {
+  let throttle = 0, steer = 0;
+  if (keys['arrowup'] || keys['w']) throttle += 1;
+  if (keys['arrowdown'] || keys['s']) throttle -= 0.7;
+  if (keys['arrowleft'] || keys['a']) steer -= 1;
+  if (keys['arrowright'] || keys['d']) steer += 1;
+  if (pointer.down) {
+    const dx = pointer.x - car.x, dy = pointer.y - car.y, dist = Math.hypot(dx, dy);
+    if (dist > 30) {
+      let diff = Math.atan2(dy, dx) - car.a;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      steer = Math.max(-1, Math.min(1, diff * 2.5));
+      throttle = Math.abs(diff) > 2.4 ? 0.4 : 1;
+    }
+  }
+  const boosting = (keys[' '] || keys['shift'] || boostHeld) && car.boost > 0;
+  const acc = save.settings.calm ? 420 : 560;
+  const cos = Math.cos(car.a), sin = Math.sin(car.a);
+  let push = throttle * acc;
+  if (boosting) { push += save.settings.calm ? 380 : 650; car.boost = Math.max(0, car.boost - 45 * dt); }
+  else car.boost = Math.min(100, car.boost + 18 * dt);
+  car.vx += cos * push * dt; car.vy += sin * push * dt;
+  // grip: kill sideways slide
+  const fwd = car.vx * cos + car.vy * sin;
+  let lat = -car.vx * sin + car.vy * cos;
+  lat *= Math.max(0, 1 - 7 * dt);
+  car.vx = cos * fwd - sin * lat; car.vy = sin * fwd + cos * lat;
+  const drag = Math.max(0, 1 - 1.9 * dt);
+  car.vx *= drag; car.vy *= drag;
+  const turnScale = Math.max(-1, Math.min(1, fwd / 140));
+  car.a += steer * 3.3 * dt * turnScale;
+  car.x += car.vx * dt; car.y += car.vy * dt;
+  // walls
+  const top = scene === 'quiz' ? 66 : 64;
+  if (car.x < 20) { car.x = 20; car.vx = Math.abs(car.vx) * 0.4; }
+  if (car.x > W - 20) { car.x = W - 20; car.vx = -Math.abs(car.vx) * 0.4; }
+  if (car.y < top) { car.y = top; car.vy = Math.abs(car.vy) * 0.4; }
+  if (car.y > H - 20) { car.y = H - 20; car.vy = -Math.abs(car.vy) * 0.4; }
+  if (boosting && !save.settings.calm) {
+    particles.push({ x: car.x - cos * 22, y: car.y - sin * 22, vx: -cos * 80 + (Math.random() - 0.5) * 60, vy: -sin * 80 + (Math.random() - 0.5) * 60, life: 0.4, max: 0.4, color: Math.random() < 0.5 ? '#ff9f1c' : '#ffd23f', s: 6 });
+  }
+  if (paint().trail && Math.hypot(car.vx, car.vy) > 60) {
+    trail.push({ x: car.x, y: car.y, life: 0.8 }); if (trail.length > 60) trail.shift();
+  }
+}
+
+function updateBall(dt) {
+  if (!ball.on) return;
+  ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+  const f = Math.max(0, 1 - 0.7 * dt); ball.vx *= f; ball.vy *= f;
+  const r = ball.r;
+  if (ball.x < r) { ball.x = r; ball.vx = Math.abs(ball.vx) * 0.8; }
+  if (ball.x > W - r) { ball.x = W - r; ball.vx = -Math.abs(ball.vx) * 0.8; }
+  if (ball.y > H - r) { ball.y = H - r; ball.vy = -Math.abs(ball.vy) * 0.8; }
+  if (ball.y < 66) { ball.y = 66; ball.vy = Math.abs(ball.vy) * 0.8; }
+  // car collision
+  const dx = ball.x - car.x, dy = ball.y - car.y, d = Math.hypot(dx, dy), min = r + car.r;
+  if (d < min && d > 0.01) {
+    const nx = dx / d, ny = dy / d;
+    ball.x = car.x + nx * min; ball.y = car.y + ny * min;
+    const cv = car.vx * nx + car.vy * ny, bv = ball.vx * nx + ball.vy * ny;
+    const imp = Math.max(0, cv - bv) * 1.5 + 70;
+    ball.vx += nx * imp; ball.vy += ny * imp;
+    car.vx -= nx * imp * 0.15; car.vy -= ny * imp * 0.15;
+    sfx.kick();
+  }
+}
+
+function inGoal(x, y, i) { const g = GOALS[i]; return x > g.x && x < g.x + g.w && y > GOAL_Y && y < GOAL_Y + GOAL_H; }
+
+// ---------------------------------------------------------------- particles
+function burst(x, y, n, color) {
+  if (save.settings.calm) n = Math.min(n, 8);
+  const cols = ['#ffd23f', '#ff006e', '#3a86ff', '#8ac926', '#ff9f1c', '#ffffff'];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * 260;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, life: 1 + Math.random() * 0.5, max: 1.5, color: color || pick(cols), s: 5 + Math.random() * 5, g: 1 });
+  }
+}
+
+// ---------------------------------------------------------------- update loop
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  tHub += dt;
+  if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) $('toast').style.opacity = 0; }
+  if (!modalOpen) update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+function update(dt) {
+  if (shake > 0) shake -= dt;
+  particles.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += 300 * dt; p.life -= dt; });
+  particles = particles.filter((p) => p.life > 0);
+  trail.forEach((t) => { t.life -= dt; }); trail = trail.filter((t) => t.life > 0);
+  if (scene === 'explore') {
+    if (dropIn > 0) { dropIn -= dt; return; }
+    updateCar(dt);
+    chests.forEach((c) => {
+      if (!c.open && Math.hypot(c.x - car.x, c.y - car.y) < 40) {
+        c.open = true; sfx.chest(); burst(c.x, c.y, 24); addCoins(5); learnFact(c.title, c.text);
+        car.vx *= 0.2; car.vy *= 0.2;
+        const left = chests.filter((k) => !k.open).length;
+        showCard({ icon: c.icon, title: c.title, text: c.text });
+        setQuestion('Mission', left ? mission.title + ': ' + left + ' chest' + (left > 1 ? 's' : '') + ' left to find.' : 'All chests found! Drive into the glowing portal when you\'re ready for the challenge.');
+        if (!left) gate = { x: mission.world === 'goodwood' ? 820 : 480, y: mission.world === 'goodwood' ? 280 : (mission.world === 'scout' ? 120 : 330) };
+      }
+    });
+    if (gate && Math.hypot(gate.x - car.x, gate.y - car.y) < 45) { gate = null; startQuiz(); }
+  } else if (scene === 'quiz') {
+    updateCar(dt); updateBall(dt);
+    if (quizLock > 0) { quizLock -= dt; return; }
+    for (let i = 0; i < 3; i++) {
+      if (quizOpts[i].off) {
+        // closed goal: bounce the ball back out
+        if (inGoal(ball.x, ball.y, i)) { ball.y = GOAL_Y + GOAL_H + ball.r; ball.vy = Math.abs(ball.vy) * 0.6 + 60; }
+        if (inGoal(car.x, car.y, i)) { car.y = GOAL_Y + GOAL_H + car.r; car.vy = Math.abs(car.vy) * 0.4; }
+        continue;
+      }
+      if (inGoal(ball.x, ball.y, i) || inGoal(car.x, car.y, i)) { answer(i); break; }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- drawing helpers
+function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+function block(x, y, s, top, side) { rect(x, y, s, s, side); rect(x, y, s, s * 0.7, top); }
+function grass() {
+  for (let y = 0; y < H; y += 40) for (let x = 0; x < W; x += 40) {
+    rect(x, y, 40, 40, ((x + y) / 40) % 2 ? '#7cc95a' : '#74c052');
+  }
+}
+function tree(x, y, s) {
+  s = s || 1;
+  rect(x - 5 * s, y, 10 * s, 18 * s, '#7a4b24');
+  rect(x - 20 * s, y - 28 * s, 40 * s, 30 * s, '#2d8a3e');
+  rect(x - 14 * s, y - 40 * s, 28 * s, 14 * s, '#3fa34d');
+  rect(x - 20 * s, y - 6 * s, 40 * s, 6 * s, '#24702f');
+}
+function house(x, y, col) {
+  rect(x, y, 46, 34, col || '#e9d8a6'); rect(x - 4, y - 14, 54, 16, '#a33b2b'); rect(x + 18, y + 14, 12, 20, '#6b4226');
+}
+function label(text, x, y, size, col, bg) {
+  ctx.font = 'bold ' + (size || 14) + 'px "Trebuchet MS", Arial';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (bg) { const w = ctx.measureText(text).width + 12; ctx.fillStyle = bg; ctx.fillRect(x - w / 2, y - (size || 14) / 2 - 4, w, (size || 14) + 8); }
+  ctx.fillStyle = col || '#1d2433'; ctx.fillText(text, x, y);
+}
+function wrapText(text, x, y, maxW, size, col) {
+  ctx.font = 'bold ' + size + 'px "Trebuchet MS", Arial';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col;
+  const words = text.split(' '); const lines = []; let line = '';
+  words.forEach((w) => { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+  lines.push(line);
+  const lh = size * 1.15; const startY = y - (lines.length - 1) * lh / 2;
+  lines.forEach((l, i) => ctx.fillText(l, x, startY + i * lh));
+}
+
+// ---------------------------------------------------------------- worlds
+function drawWorld(world) {
+  if (world === 'goodwood') return drawGoodwood();
+  grass();
+  if (world === 'story') {
+    // old-time town with a road timeline
+    rect(0, 300, W, 50, '#8d8d8d'); for (let x = 0; x < W; x += 60) rect(x + 10, 322, 30, 6, '#f1f1f1');
+    house(40, 90); house(840, 90, '#cfe1f2'); house(880, 520); house(40, 540, '#f2cfe1');
+    tree(330, 560); tree(600, 90); tree(900, 380); tree(60, 400);
+    label('ROLLS-ROYCE TIMELINE ROAD', 480, 285, 15, '#fff', 'rgba(29,36,51,0.7)');
+  } else if (world === 'scout') {
+    // five zones around a centre plaza
+    rect(380, 260, 200, 140, '#c9b38a');
+    [[60, 110, '#d0e8ff'], [740, 110, '#e5d4ff'], [60, 400, '#ffe2c6'], [740, 400, '#ffd6e0']].forEach(([x, y, c]) => rect(x, y, 160, 140, c));
+    rect(400, 440, 160, 110, '#e0ffd6');
+    tree(300, 100); tree(660, 100); tree(300, 560); tree(660, 560); tree(30, 330); tree(930, 330);
+  } else if (world === 'decision') {
+    // left half Germany-ish colours, right half UK-ish, bridge in middle
+    rect(0, 64, 330, H, '#8fcf6e'); rect(630, 64, 330, H, '#8fcf6e');
+    rect(330, 64, 300, H, '#4aa3df');
+    for (let y = 80; y < H; y += 30) rect(340 + ((y / 30) % 2) * 20, y, 40, 4, '#7cc2ee');
+    rect(330, 300, 300, 70, '#a0703c'); for (let x = 330; x < 630; x += 20) rect(x, 300, 4, 70, '#7a5228');
+    rect(330, 140, 300, 120, '#a0703c'); for (let x = 330; x < 630; x += 20) rect(x, 140, 4, 120, '#7a5228');
+    rect(400, 400, 160, 140, '#a0703c'); for (let x = 400; x < 560; x += 20) rect(x, 400, 4, 140, '#7a5228');
+    label('GERMANY', 165, 110, 22, '#fff', 'rgba(0,0,0,0.5)');
+    label('UK', 795, 110, 22, '#fff', 'rgba(0,0,0,0.5)');
+    tree(80, 450); tree(250, 540); tree(880, 450); tree(700, 540);
+  }
+}
+
+function drawGoodwood() {
+  // stylised map of southern England (not to scale)
+  rect(0, 0, W, H, '#7cc95a');
+  // sea
+  ctx.fillStyle = '#3c8fd6';
+  ctx.beginPath(); ctx.moveTo(0, 520); ctx.lineTo(120, 500); ctx.lineTo(260, 515); ctx.lineTo(380, 520); ctx.lineTo(520, 505);
+  ctx.lineTo(700, 520); ctx.lineTo(960, 500); ctx.lineTo(960, 600); ctx.lineTo(0, 600); ctx.closePath(); ctx.fill();
+  label('English Channel', 600, 535, 15, '#e8f4ff');
+  // South Downs (dark green band)
+  ctx.fillStyle = '#3f8f3a';
+  ctx.beginPath(); ctx.moveTo(150, 300); ctx.lineTo(420, 240); ctx.lineTo(760, 250); ctx.lineTo(820, 330);
+  ctx.lineTo(600, 360); ctx.lineTo(420, 380); ctx.lineTo(200, 380); ctx.closePath(); ctx.fill();
+  label('South Downs National Park', 470, 330, 15, '#fff');
+  // A27 along the coast
+  ctx.strokeStyle = '#e6a118'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(60, 470); ctx.lineTo(300, 455); ctx.lineTo(470, 450); ctx.lineTo(700, 455); ctx.lineTo(920, 445); ctx.stroke();
+  label('A27', 380, 440, 14, '#1d2433', '#ffd166');
+  // motorways north
+  ctx.strokeStyle = '#3a86ff'; ctx.lineWidth = 12;
+  ctx.beginPath(); ctx.moveTo(60, 130); ctx.lineTo(480, 110); ctx.lineTo(900, 120); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(610, 120); ctx.lineTo(620, 230); ctx.stroke();
+  // railway
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]);
+  ctx.beginPath(); ctx.moveTo(470, 440); ctx.lineTo(520, 260); ctx.lineTo(560, 110); ctx.stroke(); ctx.setLineDash([]);
+  label('Railway', 548, 210, 12, '#333', 'rgba(255,255,255,0.7)');
+  // places
+  const town = (x, y, n) => { rect(x - 12, y - 12, 24, 24, '#e9c46a'); rect(x - 12, y - 12, 24, 6, '#f4a261'); label(n, x, y + 24, 14, '#1d2433', 'rgba(255,255,255,0.8)'); };
+  town(110, 445, 'Southampton'); town(220, 488, 'Portsmouth'); town(400, 490, 'Chichester');
+  town(700, 80, 'London'); town(480, 80, 'Heathrow ✈'); town(760, 200, 'Gatwick ✈'); town(880, 475, 'Brighton');
+  // factory
+  rect(440, 395, 60, 36, '#d9d9d9'); rect(440, 395, 60, 10, '#5fae4f');
+  label('Rolls-Royce Goodwood', 470, 380, 13, '#fff', 'rgba(29,36,51,0.8)');
+  // circuit
+  ctx.strokeStyle = '#c44dff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(640, 390, 34, 18, -0.4, 0, Math.PI * 2); ctx.stroke();
+  // racecourse
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(700, 480, 30, 14, 0.2, 0, Math.PI * 2); ctx.stroke();
+  // compass
+  label('N ↑', 920, 90, 16, '#1d2433', 'rgba(255,255,255,0.8)');
+  label('Map not to scale', 80, 90, 12, '#1d2433', 'rgba(255,255,255,0.7)');
+}
+
+function drawChest(c, t) {
+  const bob = c.open || save.settings.calm ? 0 : Math.sin(t * 3 + c.x) * 3;
+  const x = c.x - 20, y = c.y - 16 + bob;
+  if (c.open) {
+    rect(x, y + 8, 40, 24, '#7a4b24'); rect(x, y - 4, 40, 10, '#5a3418'); rect(x + 4, y + 12, 32, 6, '#3b210f');
+    label('✔', c.x, c.y - 22, 16, '#2fbf71');
+  } else {
+    if (!save.settings.calm) { ctx.fillStyle = 'rgba(255,220,80,' + (0.25 + 0.15 * Math.sin(t * 4)) + ')'; ctx.beginPath(); ctx.arc(c.x, c.y, 34, 0, Math.PI * 2); ctx.fill(); }
+    rect(x, y, 40, 32, '#c47f2c'); rect(x, y, 40, 12, '#e09a3e'); rect(x, y + 11, 40, 3, '#5a3418');
+    rect(x + 16, y + 8, 8, 10, '#ffd23f'); rect(x, y, 4, 32, '#8a5a1f'); rect(x + 36, y, 4, 32, '#8a5a1f');
+    ctx.font = '18px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.icon, c.x, c.y - 32 + bob);
+  }
+}
+
+function drawCar() {
+  const p = paint();
+  trail.forEach((tr, i) => { ctx.fillStyle = 'hsla(' + ((i * 12 + tHub * 200) % 360) + ',90%,60%,' + tr.life + ')'; ctx.fillRect(tr.x - 6, tr.y - 6, 12, 12); });
+  ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.a);
+  rect(-24, -16, 48, 32, 'rgba(0,0,0,0.25)');
+  rect(-22, -19, 12, 6, '#222'); rect(10, -19, 12, 6, '#222'); rect(-22, 13, 12, 6, '#222'); rect(10, 13, 12, 6, '#222');
+  rect(-24, -14, 48, 28, p.body);
+  rect(-10, -11, 22, 22, p.top);
+  rect(6, -10, 6, 20, '#bde0fe');
+  rect(20, -12, 4, 6, '#fff7ae'); rect(20, 6, 4, 6, '#fff7ae');
+  rect(-26, -12, 4, 24, '#333');
+  ctx.restore();
+}
+
+function drawBoostBar() {
+  const bx = isTouch ? 112 : 14;
+  rect(bx, H - 30, 124, 16, 'rgba(0,0,0,0.5)');
+  rect(bx + 2, H - 28, 120 * car.boost / 100, 12, car.boost > 20 ? '#ff9f1c' : '#ff595e');
+  label('BOOST', bx + 62, H - 22, 11, '#fff');
+}
+
+function drawGoals() {
+  rect(0, 64, W, 6, '#ffffff');
+  GOALS.forEach((g, i) => {
+    const o = quizOpts[i];
+    const off = o.off;
+    // goal frame + net
+    rect(g.x, GOAL_Y, g.w, GOAL_H, off ? 'rgba(80,80,80,0.55)' : 'rgba(255,255,255,0.25)');
+    ctx.strokeStyle = off ? 'rgba(200,200,200,0.4)' : 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1;
+    for (let x = g.x; x <= g.x + g.w; x += 14) { ctx.beginPath(); ctx.moveTo(x, GOAL_Y); ctx.lineTo(x, GOAL_Y + GOAL_H); ctx.stroke(); }
+    for (let y = GOAL_Y; y <= GOAL_Y + GOAL_H; y += 14) { ctx.beginPath(); ctx.moveTo(g.x, y); ctx.lineTo(g.x + g.w, y); ctx.stroke(); }
+    const col = off ? '#777' : ['#ff6b35', '#3a86ff', '#9b5de5'][i];
+    rect(g.x - 6, GOAL_Y - 6, 8, GOAL_H + 6, col); rect(g.x + g.w - 2, GOAL_Y - 6, 8, GOAL_H + 6, col); rect(g.x - 6, GOAL_Y - 6, g.w + 12, 8, col);
+    rect(g.x + 10, GOAL_Y + 12, g.w - 20, GOAL_H - 24, off ? 'rgba(60,60,60,0.85)' : 'rgba(29,36,51,0.82)');
+    wrapText(off ? '✖ closed' : o.text, g.x + g.w / 2, GOAL_Y + GOAL_H / 2, g.w - 34, o.text.length > 34 ? 15 : 19, off ? '#bbb' : '#fff');
+  });
+}
+
+function drawArena() {
+  // pitch
+  for (let y = 0; y < H; y += 50) rect(0, y, W, 50, (y / 50) % 2 ? '#3d9a4a' : '#44a852');
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(480, 390, 70, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 390); ctx.lineTo(W, 390); ctx.stroke();
+  // boost pads (just decoration to make it feel arena-like)
+  [[90, 400], [870, 400], [90, 560], [870, 560]].forEach(([x, y]) => { ctx.fillStyle = 'rgba(255,159,28,0.6)'; ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.fill(); });
+  drawGoals();
+}
+
+function drawBall() {
+  if (!ball.on) return;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(ball.x + 4, ball.y + 6, ball.r, ball.r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f8f9fa'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 3; ctx.stroke();
+  rect(ball.x - 7, ball.y - 7, 14, 14, '#1d2433');
+}
+
+function drawBuild(t) {
+  grass();
+  // grid
+  for (let r = 0; r < GRID.rows; r++) for (let c = 0; c < GRID.cols; c++) {
+    const x = GRID.x + c * GRID.size, y = GRID.y + r * GRID.size;
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, GRID.size, GRID.size);
+  }
+  // factory building
+  const fx = GRID.x + FACTORY.c * GRID.size, fy = GRID.y + FACTORY.r * GRID.size, fw = FACTORY.w * GRID.size, fh = FACTORY.h * GRID.size;
+  rect(fx - 6, fy - 6, fw + 12, fh + 12, '#6b7280');
+  rect(fx, fy, fw, fh, foundGreen.roof ? '#5fae4f' : '#b8bec7');
+  if (foundGreen.roof) for (let i = 0; i < 30; i++) rect(fx + ((i * 37) % fw), fy + ((i * 53) % fh), 6, 6, '#3f8f3a');
+  label('ROLLS-ROYCE FACTORY (roof)', fx + fw / 2, fy - 18, 14, '#fff', 'rgba(29,36,51,0.8)');
+  // placed items
+  built.forEach((b) => {
+    const x = GRID.x + b.c * GRID.size, y = GRID.y + b.r * GRID.size;
+    if (b.id === 'trees') { tree(x + 30, y + 30, 0.8); return; }
+    if (b.id === 'solar') { rect(x + 6, y + 10, 48, 40, '#1d3557'); for (let i = 0; i < 4; i++) rect(x + 8 + i * 12, y + 12, 9, 36, '#457b9d'); return; }
+    if (b.id === 'roof') { rect(x + 4, y + 4, 52, 52, '#3f8f3a'); rect(x + 12, y + 12, 10, 10, '#8ac926'); rect(x + 34, y + 30, 10, 10, '#8ac926'); return; }
+    if (b.id === 'rain') { rect(x + 14, y + 8, 32, 44, '#4ea8de'); rect(x + 14, y + 8, 32, 8, '#2c7da0'); label('💧', x + 30, y + 34, 18); return; }
+    if (b.id === 'glass') { rect(x + 4, y + 10, 52, 40, '#caf0f8'); rect(x + 4, y + 28, 52, 3, '#90e0ef'); rect(x + 28, y + 10, 3, 40, '#90e0ef'); return; }
+  });
+  // hover preview
+  const cell = cellAt(pointer.x, pointer.y);
+  if (cell && !modalOpen && !isTouch) {
+    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3;
+    ctx.strokeRect(GRID.x + cell.c * GRID.size + 2, GRID.y + cell.r * GRID.size + 2, GRID.size - 4, GRID.size - 4);
+  }
+}
+
+function drawHubBg(t) {
+  grass();
+  for (let i = 0; i < 8; i++) tree(60 + i * 125, 575, 0.8);
+  // a little car looping along the bottom
+  const x = (t * 120) % (W + 100) - 50;
+  ctx.save(); ctx.translate(x, 520); const p = paint();
+  rect(-24, -14, 48, 28, p.body); rect(-10, -11, 22, 22, p.top); rect(6, -10, 6, 20, '#bde0fe');
+  ctx.restore();
+  ctx.fillStyle = 'rgba(29,43,58,0.35)'; ctx.fillRect(0, 0, W, H);
+}
+
+function render() {
+  ctx.save();
+  if (shake > 0 && !save.settings.calm) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+  if (scene === 'hub') drawHubBg(tHub);
+  else if (scene === 'explore') {
+    drawWorld(mission.world);
+    chests.forEach((c) => drawChest(c, tHub));
+    if (gate) {
+      const r = 34 + (save.settings.calm ? 0 : Math.sin(tHub * 4) * 4);
+      ctx.fillStyle = 'rgba(155,93,229,0.75)'; ctx.beginPath(); ctx.arc(gate.x, gate.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
+      label('CHALLENGE', gate.x, gate.y - r - 12, 14, '#fff', 'rgba(29,36,51,0.8)');
+    }
+    if (dropIn > 0) {
+      // parachute drop-in
+      const k = dropIn / 1.2, sy = car.y - k * 300;
+      ctx.fillStyle = '#ff006e'; ctx.beginPath(); ctx.arc(car.x, sy - 40, 36, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(car.x - 36, sy - 40); ctx.lineTo(car.x, sy); ctx.lineTo(car.x + 36, sy - 40); ctx.stroke();
+      const oy = car.y; car.y = sy; drawCar(); car.y = oy;
+    } else drawCar();
+    drawBoostBar();
+  } else if (scene === 'quiz') {
+    drawArena(); drawBall(); drawCar(); drawBoostBar();
+  } else if (scene === 'build') drawBuild(tHub);
+  particles.forEach((p) => { ctx.globalAlpha = Math.max(0, p.life / p.max); rect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s, p.color); });
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- hub panels
+$('garageBtn').onclick = () => {
+  const wrap = document.createElement('div');
+  const info = document.createElement('p'); info.textContent = 'You have 🪙 ' + save.coins + '. Paints unlock as you collect coins. They never get taken away.';
+  wrap.appendChild(info);
+  const grid = document.createElement('div'); grid.id = 'paints';
+  PAINTS.forEach((p) => {
+    const locked = save.coins < p.cost;
+    const b = document.createElement('button');
+    b.className = 'paint' + (locked ? ' locked' : '') + (save.paint === p.id ? ' on' : '');
+    b.style.background = p.trail ? 'linear-gradient(90deg,#ff006e,#ffbe0b,#8ac926,#3a86ff,#8338ec)' : 'linear-gradient(135deg,' + p.body + ' 60%,' + p.top + ')';
+    b.textContent = p.name + (locked ? ' 🔒 ' + p.cost : '');
+    b.onclick = () => { if (locked) { toast('Collect ' + (p.cost - save.coins) + ' more coins to unlock this one.', 2.5); return; } save.paint = p.id; persist(); $('garageBtn').onclick(); };
+    grid.appendChild(b);
+  });
+  wrap.appendChild(grid);
+  showCard({ icon: '🚗', title: 'Garage', node: wrap, read: false, wide: true, buttons: [{ label: 'Done', cls: 'green' }] });
+};
+
+$('factsBtn').onclick = () => {
+  const wrap = document.createElement('div');
+  if (!save.facts.length) { const p = document.createElement('p'); p.textContent = 'No facts yet. Open chests and score goals to fill your Fact Book!'; wrap.appendChild(p); }
+  else {
+    const ul = document.createElement('ul'); ul.className = 'factlist';
+    save.facts.forEach((f) => { const li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
+    wrap.appendChild(ul);
+  }
+  showCard({ icon: '📖', title: 'Fact Book (' + save.facts.length + ')', node: wrap, wide: true, speakText: save.facts.join('. '), buttons: [{ label: 'Close', cls: 'green' }] });
+};
+
+function settingRow(key, title, desc) {
+  const row = document.createElement('div'); row.className = 'setting';
+  const l = document.createElement('div'); l.textContent = title; const s = document.createElement('small'); s.textContent = desc; l.appendChild(s);
+  const b = document.createElement('button'); b.className = 'btn toggle ' + (save.settings[key] ? 'green' : 'grey'); b.textContent = save.settings[key] ? 'ON' : 'OFF';
+  b.onclick = () => {
+    save.settings[key] = !save.settings[key]; persist();
+    b.className = 'btn toggle ' + (save.settings[key] ? 'green' : 'grey'); b.textContent = save.settings[key] ? 'ON' : 'OFF';
+    document.body.classList.toggle('bigtext', save.settings.bigtext);
+    if (key === 'sound' && save.settings.sound) sfx.good();
+  };
+  row.appendChild(l); row.appendChild(b); return row;
+}
+$('settingsBtn').onclick = () => {
+  const wrap = document.createElement('div');
+  wrap.appendChild(settingRow('sound', 'Sound effects', 'Little beeps and jingles. Off to start with.'));
+  wrap.appendChild(settingRow('calm', 'Calm mode', 'Slower car, no screen shake, fewer sparkles and no flashing glow.'));
+  wrap.appendChild(settingRow('bigtext', 'Bigger text', 'Makes questions and cards easier to read.'));
+  wrap.appendChild(settingRow('autoread', 'Read everything aloud', 'Cards and questions are read out automatically.'));
+  const reset = document.createElement('button'); reset.className = 'btn grey small'; reset.style.marginTop = '12px'; reset.textContent = 'Reset all progress';
+  reset.onclick = () => showCard({ icon: '⚠️', title: 'Reset everything?', text: 'This clears coins, paints, facts and completed missions.', read: false,
+    buttons: [{ label: 'No, keep it', cls: 'green' }, { label: 'Yes, reset', cls: 'grey', fn: () => { save.coins = 0; save.done = {}; save.facts = []; save.paint = 'red'; persist(); buildHub(); } }] });
+  wrap.appendChild(reset);
+  showCard({ icon: '⚙️', title: 'Settings', node: wrap, read: false, buttons: [{ label: 'Done', cls: 'green' }] });
+};
+
+$('parentsBtn').onclick = () => {
+  const wrap = document.createElement('div'); wrap.className = 'parents';
+  wrap.innerHTML = `
+    <h3>What this covers</h3>
+    <p>The lesson <b>"Why did Rolls-Royce locate in the UK?"</b>:</p>
+    <ul>
+      <li><b>The Rolls-Royce Story</b>: 1904 founders, Derby to Crewe, 1973 aircraft-engine trouble, sale to VW and BMW, the need for a new site by 2002.</li>
+      <li><b>Site Scout</b>: the 5 location factors and the lesson's scoring system, practised on made-up sites (Hilltop, Riverside, Forest, Seaview).</li>
+      <li><b>Goodwood Drop</b>: why Goodwood near Chichester: the A27, Portsmouth and Southampton ports, Heathrow and Gatwick, the South Downs, the gravel pit, boatyards, the motor circuit and the racecourse.</li>
+      <li><b>Green Build</b>: Nicholas Grimshaw (Eden Project) and sustainable design to reduce opposition.</li>
+      <li><b>The Big Decision</b>: why a German owner built in the UK: British reputation, the Mini in Oxford, behavioural vs traditional factors.</li>
+      <li><b>Review Arena</b>: the lesson's review questions on the primary sector, manufacturing abroad and government grants.</li>
+    </ul>
+    <h3>Built to be low-demand</h3>
+    <ul>
+      <li>Missions can be played in any order. Every mission can be skipped, quit or replayed.</li>
+      <li>No timers, no lives, and nothing is ever taken away. A wrong goal just closes, leaving fewer choices.</li>
+      <li>"Skip" on a question shows the answer with no penalty. "Break" pauses everything.</li>
+      <li>Sound is off to start with. Settings has Calm mode (slower, no shake or flashing), Bigger text and Read-aloud.</li>
+      <li>Progress is saved on this device and browser.</li>
+    </ul>
+    <h3>Ideas for chatting alongside</h3>
+    <ul>
+      <li>"If you were BMW, which factor would YOU care about most?"</li>
+      <li>"Would you rather work near a national park or a big city? Why?"</li>
+      <li>"Why might local people complain about a new factory?"</li>
+    </ul>
+    <h3>Not in the game</h3>
+    <p>The worksheet's grid-reference questions (Tasks 1 and 2), the Rolls-Royce website and the video on the slides need the sheet or the links themselves.</p>`;
+  showCard({ icon: '👪', title: 'For grown-ups', node: wrap, wide: true, read: false, buttons: [{ label: 'Close', cls: 'green' }] });
+};
+
+// ---------------------------------------------------------------- go
+buildHub();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
