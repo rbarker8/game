@@ -11,6 +11,9 @@
   const SHOOT_COOLDOWN = 0.32;
   const BALLOON_COLORS = ['#e84855', '#ff9f1c', '#ffd23f', '#2ec4b6', '#4361ee', '#c9184a', '#8ac926'];
   const HIGH_SCORE_KEY = 'monkeyBalloonHighScore';
+  const CHARACTER_KEY = 'monkeyBalloonCharacter';
+  const CHARACTERS = ['monkey', 'gingerbread'];
+  const CHARACTER_NAMES = { monkey: 'Monkey', gingerbread: 'Cardboard Gingerbread Man' };
 
   const POWERUP_CHANCE = 0.16;
   const POWERUP_DURATION = 8;
@@ -32,6 +35,9 @@
   let spawnInterval = 1.4;
   let shootTimer = 0;
   let screenFlash = 0;
+  let character = CHARACTERS.includes(localStorage.getItem(CHARACTER_KEY))
+    ? localStorage.getItem(CHARACTER_KEY)
+    : 'monkey';
 
   const keys = { left: false, right: false, up: false, down: false };
 
@@ -76,6 +82,12 @@
       case 'ArrowRight': keys.right = true; e.preventDefault(); break;
       case 'ArrowUp': keys.up = true; e.preventDefault(); break;
       case 'ArrowDown': keys.down = true; e.preventDefault(); break;
+      case 'KeyC':
+        if (state !== 'playing') {
+          character = CHARACTERS[(CHARACTERS.indexOf(character) + 1) % CHARACTERS.length];
+          localStorage.setItem(CHARACTER_KEY, character);
+        }
+        break;
       case 'Space':
         e.preventDefault();
         if (state === 'start') {
@@ -407,6 +419,174 @@
     ctx.restore();
   }
 
+  // ---------- Cardboard gingerbread man ----------
+  const BOX_FRONT = '#c8945a';
+  const BOX_TOP = '#ddb07a';
+  const BOX_SIDE = '#a87640';
+  const BOX_EDGE = '#6e4a24';
+  const TAPE = 'rgba(214, 190, 140, 0.85)';
+  const BOX_DEPTH = 5;
+
+  // A little 3D cardboard box: front face, top face, side face, flap seam and tape.
+  function drawBox(x, y, w, h, opts = {}) {
+    const d = opts.depth ?? BOX_DEPTH;
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = BOX_EDGE;
+
+    // top face
+    ctx.fillStyle = BOX_TOP;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + d, y - d);
+    ctx.lineTo(x + w + d, y - d);
+    ctx.lineTo(x + w, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // side face
+    ctx.fillStyle = BOX_SIDE;
+    ctx.beginPath();
+    ctx.moveTo(x + w, y);
+    ctx.lineTo(x + w + d, y - d);
+    ctx.lineTo(x + w + d, y + h - d);
+    ctx.lineTo(x + w, y + h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // front face
+    ctx.fillStyle = BOX_FRONT;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeRect(x, y, w, h);
+
+    // flap seam across the top face
+    ctx.strokeStyle = 'rgba(110, 74, 36, 0.6)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + d / 2, y - d / 2);
+    ctx.lineTo(x + w + d / 2, y - d / 2);
+    ctx.stroke();
+
+    // packing tape strip down the front
+    if (opts.tape) {
+      ctx.fillStyle = TAPE;
+      const tw = Math.min(6, w * 0.3);
+      ctx.fillRect(x + w / 2 - tw / 2, y, tw, Math.min(h, opts.tape));
+    }
+  }
+
+  // White icing squiggle across a box (like the trim on a gingerbread cookie)
+  function drawIcingZigzag(x1, x2, y, amp) {
+    ctx.strokeStyle = '#fffaf0';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    const steps = Math.max(2, Math.round((x2 - x1) / 4));
+    for (let i = 0; i <= steps; i++) {
+      const px = x1 + ((x2 - x1) * i) / steps;
+      const py = y + (i % 2 === 0 ? -amp : amp);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  function drawGingerbread() {
+    const { x, y, facing } = monkey;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing, 1);
+
+    const bob = Math.sin(monkey.walkCycle) * 2;
+    const stride = Math.sin(monkey.walkCycle) * 3;
+
+    // legs (two boxes, alternating with the walk cycle)
+    drawBox(-15, -12 + bob - stride * 0.5, 12, 20 + stride * 0.5, { depth: 4 });
+    drawBox(3, -12 + bob + stride * 0.5, 12, 20 - stride * 0.5, { depth: 4 });
+    drawIcingZigzag(-14, -4, 4 + bob, 1.5);
+    drawIcingZigzag(4, 14, 4 + bob, 1.5);
+
+    // back arm (box sticking out behind)
+    drawBox(-30, -44 + bob, 14, 10, { depth: 4 });
+    drawIcingZigzag(-29, -24, -39 + bob, 1.5);
+
+    // torso: the big box
+    drawBox(-17, -50 + bob, 34, 40, { tape: 14 });
+
+    // gumdrop buttons
+    const gumdrops = ['#e84855', '#2ec4b6', '#ffd23f'];
+    gumdrops.forEach((c, i) => {
+      const by = -40 + i * 11 + bob;
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(0, by, 3.6, Math.PI, 0);
+      ctx.lineTo(3.6, by + 2.4);
+      ctx.lineTo(-3.6, by + 2.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.fillRect(-1.6, by - 2, 1.4, 1.4);
+    });
+
+    // "THIS SIDE UP" arrows stencilled on the torso
+    ctx.strokeStyle = 'rgba(70, 45, 20, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-11, -16 + bob); ctx.lineTo(-11, -24 + bob);
+    ctx.moveTo(-13.5, -21.5 + bob); ctx.lineTo(-11, -24 + bob); ctx.lineTo(-8.5, -21.5 + bob);
+    ctx.stroke();
+
+    // head box
+    drawBox(-14, -76 + bob, 28, 24, { tape: 6 });
+
+    // icing smile + eyes, drawn like piped frosting
+    ctx.fillStyle = '#2b1c12';
+    ctx.beginPath();
+    ctx.arc(-1, -68 + bob, 2, 0, Math.PI * 2);
+    ctx.arc(8, -68 + bob, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fffaf0';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(3.5, -63 + bob, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    // rosy cheek
+    ctx.fillStyle = 'rgba(232, 72, 85, 0.45)';
+    ctx.beginPath();
+    ctx.arc(11, -61 + bob, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    // icing trim along the head's bottom edge
+    drawIcingZigzag(-12, 12, -55 + bob, 1.2);
+
+    // front arm (box reaching toward the bow)
+    drawBox(14, -40 + bob, 14, 10, { depth: 4 });
+    drawIcingZigzag(22, 27, -35 + bob, 1.5);
+
+    // bow (same as the monkey's so aiming feels identical)
+    ctx.strokeStyle = '#5c3a21';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(30, -32 + bob, 18, -Math.PI * 0.6, Math.PI * 0.6);
+    ctx.stroke();
+    ctx.strokeStyle = '#d8c39a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(30 + Math.cos(-Math.PI * 0.6) * 18, -32 + bob + Math.sin(-Math.PI * 0.6) * 18);
+    ctx.lineTo(30 + Math.cos(Math.PI * 0.6) * 18, -32 + bob + Math.sin(Math.PI * 0.6) * 18);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    if (character === 'gingerbread') drawGingerbread();
+    else drawMonkey();
+  }
+
   function roundRect(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -660,6 +840,7 @@
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 26px Segoe UI, sans-serif';
       ctx.fillText('Press SPACE to start', W / 2, H / 2 + 100);
+      drawCharacterHint(H / 2 + 140);
     } else if (state === 'gameover') {
       ctx.font = 'bold 48px Segoe UI, sans-serif';
       ctx.fillText('Game Over', W / 2, H / 2 - 60);
@@ -668,13 +849,21 @@
       ctx.fillText('Best: ' + highScore, W / 2, H / 2 + 24);
       ctx.font = 'bold 24px Segoe UI, sans-serif';
       ctx.fillText('Press SPACE to play again', W / 2, H / 2 + 80);
+      drawCharacterHint(H / 2 + 120);
     }
+  }
+
+  function drawCharacterHint(y) {
+    ctx.font = '18px Segoe UI, sans-serif';
+    ctx.fillStyle = '#ddb07a';
+    ctx.fillText('Character: ' + CHARACTER_NAMES[character] + '  (press C to switch)', W / 2, y);
+    ctx.fillStyle = '#fff';
   }
 
   function draw() {
     drawBackground();
     drawBalloons();
-    drawMonkey();
+    drawPlayer();
     drawArrows();
     drawParticles();
     drawTextPopups();
